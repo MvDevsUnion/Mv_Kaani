@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ExternalLink,
   ImageOff,
@@ -36,6 +36,10 @@ const YOUTUBE_THUMB_MAX_MS = 8_000;
 // A paused live embed resumes from where it stopped, which after a while is far behind live. One
 // paused longer than this is reloaded on resume instead, which starts it at the live edge
 const YOUTUBE_RELOAD_AFTER_PAUSE_MS = 15_000;
+// A camera whose photo fails twice in a row is hidden. Hidden cameras are checked again after
+// this long, and reappear if their photo loads.
+const OFFLINE_RECHECK_MS = 5 * 60_000;
+const SNAPSHOT_FAILURES_TO_HIDE = 2;
 
 function readLowData(): boolean {
   try {
@@ -53,6 +57,12 @@ function readLowData(): boolean {
 const NATIVE_HLS =
   typeof document !== 'undefined' &&
   document.createElement('video').canPlayType('application/vnd.apple.mpegurl') !== '';
+
+// Phones and tablets don't start every camera on their own, to save mobile data: each tile shows
+// its photo until tapped. Desktop keeps autoplaying muted
+const TAP_TO_PLAY =
+  typeof window !== 'undefined' &&
+  Boolean(window.matchMedia?.('(hover: none) and (pointer: coarse)').matches);
 
 function normalize(s: string | undefined): string {
   return (s ?? '')
@@ -116,6 +126,51 @@ function useOnScreen<T extends Element>() {
     };
   }, []);
   return [ref, visible] as const;
+}
+
+// Cameras hidden because their photo stopped loading. A hidden tile is no longer on screen, so
+// this hook is what keeps checking it: every few minutes the photo is fetched again, and the
+// camera comes back as soon as it loads.
+function useOfflineStreams() {
+  const [offline, setOffline] = useState<ReadonlySet<string>>(() => new Set());
+  const offlineRef = useRef(offline);
+
+  const markOffline = useCallback((id: string) => {
+    setOffline((prev) => {
+      if (prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    offlineRef.current = offline;
+  }, [offline]);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      for (const id of offlineRef.current) {
+        const stream = LIVE_STREAMS.find((s) => s.id === id);
+        const url = stream && snapshotUrl(stream);
+        if (!url) continue;
+        const img = new Image();
+        img.onload = () => {
+          setOffline((prev) => {
+            if (!prev.has(id)) return prev;
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+          });
+        };
+        // Cache-buster so a cached failed response isn't reused
+        img.src = `${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`;
+      }
+    }, OFFLINE_RECHECK_MS);
+    return () => clearInterval(timer);
+  }, []);
+
+  return [offline, markOffline] as const;
 }
 
 // Dhivehi text when we're in Dhivehi mode and have it, English otherwise; `dv` drives font and direction
@@ -311,15 +366,18 @@ function HlsTile({
   active,
   lowData,
   controls = true,
+  onOffline,
 }: {
   stream: LiveStream;
   lang: LangMode;
   active: boolean;
   lowData: boolean;
   controls?: boolean;
+  onOffline?: (id: string) => void;
 }) {
   const [ref, onScreen] = useOnScreen<HTMLDivElement>();
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const snapFailuresRef = useRef(0);
   const [tick, setTick] = useState(() => Date.now());
   const [snapFailed, setSnapFailed] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
@@ -432,8 +490,15 @@ function HlsTile({
           src={`${photoUrl}${photoUrl.includes('?') ? '&' : '?'}t=${Math.floor(tick / 1000)}`}
           alt=""
           className={`h-full w-full object-cover ${snapFailed ? 'hidden' : ''}`}
-          onLoad={() => setSnapFailed(false)}
-          onError={() => setSnapFailed(true)}
+          onLoad={() => {
+            snapFailuresRef.current = 0;
+            setSnapFailed(false);
+          }}
+          onError={() => {
+            snapFailuresRef.current += 1;
+            setSnapFailed(true);
+            if (snapFailuresRef.current >= SNAPSHOT_FAILURES_TO_HIDE) onOffline?.(stream.id);
+          }}
         />
       )}
       {snapFailed && (
@@ -487,6 +552,45 @@ function LowDataUnsupported({ lang }: { lang: LangMode }) {
       <ImageOff className="h-5 w-5" />
       {t(lang, 'lowDataUnsupported')}
     </div>
+  );
+}
+
+// Before a phone reader taps a tile: its photo as in low data mode (or YouTube's thumbnail) under a
+// play button
+function TapToPlayPreview({
+  stream,
+  lang,
+  active,
+  onPlay,
+  onOffline,
+}: {
+  stream: LiveStream;
+  lang: LangMode;
+  active: boolean;
+  onPlay: () => void;
+  onOffline?: (id: string) => void;
+}) {
+  return (
+    <>
+      {supportsLowData(stream) ? (
+        <HlsTile stream={stream} lang={lang} active={active} lowData onOffline={onOffline} />
+      ) : stream.kind === 'youtube' ? (
+        <img
+          src={`https://i.ytimg.com/vi/${stream.youtube_id}/hqdefault.jpg`}
+          alt=""
+          loading="lazy"
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      ) : null}
+      <button
+        type="button"
+        onClick={onPlay}
+        className="group absolute inset-0 flex items-center justify-center cursor-pointer"
+        aria-label={`${t(lang, 'playLive')}: ${stream.name}`}
+      >
+        <PlayPill lang={lang} />
+      </button>
+    </>
   );
 }
 
@@ -586,19 +690,27 @@ function StreamCard({
   lang,
   active,
   lowData,
+  tapToPlay = false,
   wallSize,
+  onOffline,
 }: {
   stream: LiveStream;
   lang: LangMode;
   active: boolean;
   lowData: boolean;
+  /** Show a play button instead of starting the stream on its own */
+  tapToPlay?: boolean;
   /** Set on the wall: a fixed-size tile with the caption over the picture */
   wallSize?: { w: number; h: number };
+  onOffline?: (id: string) => void;
 }) {
   const isDv = lang === 'dv';
   const wall = Boolean(wallSize);
   const name = displayName(stream, isDv);
   const label = stream.label ? pick(stream.label, stream.label_dv, isDv) : null;
+  // Once tapped, the tile behaves like on desktop for the rest of the visit
+  const [started, setStarted] = useState(false);
+  const waitForTap = tapToPlay && !started && !lowData && stream.kind !== 'link';
   return (
     <div
       className={
@@ -609,10 +721,18 @@ function StreamCard({
       style={wallSize ? { width: wallSize.w, height: wallSize.h } : undefined}
     >
       <div className={wall ? 'absolute inset-0 bg-black' : 'relative aspect-video bg-black'}>
-        {lowData && !supportsLowData(stream) ? (
+        {waitForTap ? (
+          <TapToPlayPreview
+            stream={stream}
+            lang={lang}
+            active={active}
+            onPlay={() => setStarted(true)}
+            onOffline={onOffline}
+          />
+        ) : lowData && !supportsLowData(stream) ? (
           <LowDataUnsupported lang={lang} />
         ) : lowData && stream.kind !== 'hls' && stream.kind !== 'link' ? (
-          <HlsTile stream={stream} lang={lang} active={active} lowData />
+          <HlsTile stream={stream} lang={lang} active={active} lowData onOffline={onOffline} />
         ) : stream.kind === 'youtube' ? (
           <YouTubeTile stream={stream} active={active} />
         ) : stream.kind === 'twitch' || stream.kind === 'embed' ? (
@@ -624,6 +744,7 @@ function StreamCard({
             active={active}
             lowData={lowData}
             controls={!wall}
+            onOffline={onOffline}
           />
         ) : (
           <LinkTile stream={stream} lang={lang} />
@@ -668,9 +789,10 @@ function StreamCard({
 
 export function LiveStreamsSection({ lang, islandName, atollCode }: LiveStreamsSectionProps) {
   const isDv = lang === 'dv';
-  // Streams autoplay muted and pause whenever the page is hidden or loses focus
+  // Streams autoplay muted (on phones, once tapped) and pause whenever the page is hidden or loses focus
   const active = usePageActive();
   const [lowData, setLowData] = useState(readLowData);
+  const [offline, markOffline] = useOfflineStreams();
 
   const toggleLowData = () => {
     setLowData((prev) => {
@@ -692,7 +814,13 @@ export function LiveStreamsSection({ lang, islandName, atollCode }: LiveStreamsS
     return [...LIVE_STREAMS].sort((a, b) => score(b) - score(a));
   }, [islandName, atollCode]);
 
-  if (!streams.length) return null;
+  // Offline cameras are hidden rather than showing a "Camera offline" tile
+  const visibleStreams = useMemo(
+    () => streams.filter((stream) => !offline.has(stream.id)),
+    [streams, offline],
+  );
+
+  if (!visibleStreams.length) return null;
 
   return (
     <section className="surface rounded-lg p-4 space-y-3">
@@ -718,13 +846,15 @@ export function LiveStreamsSection({ lang, islandName, atollCode }: LiveStreamsS
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {streams.map((stream) => (
+        {visibleStreams.map((stream) => (
           <StreamCard
             key={stream.id}
             stream={stream}
             lang={lang}
             active={active}
             lowData={lowData}
+            tapToPlay={TAP_TO_PLAY}
+            onOffline={markOffline}
           />
         ))}
       </div>
@@ -759,6 +889,7 @@ export function LiveCameraWall({ lang, appUrl }: { lang: LangMode; appUrl: strin
   // The wall never asks, but a reader who already shared their location gets their atoll's
   // cameras first
   const { location } = useUserLocation();
+  const [offline, markOffline] = useOfflineStreams();
   const streams = useMemo(() => {
     const atoll = location ? normalize(atollAt(location)?.code) : '';
     if (!atoll) return LIVE_STREAMS;
@@ -766,6 +897,10 @@ export function LiveCameraWall({ lang, appUrl }: { lang: LangMode; appUrl: strin
       (a, b) => Number(normalize(b.atoll) === atoll) - Number(normalize(a.atoll) === atoll),
     );
   }, [location]);
+  const visibleStreams = useMemo(
+    () => streams.filter((stream) => !offline.has(stream.id)),
+    [streams, offline],
+  );
 
   useEffect(() => {
     const onResize = () => setViewport({ w: window.innerWidth, h: window.innerHeight });
@@ -790,7 +925,7 @@ export function LiveCameraWall({ lang, appUrl }: { lang: LangMode; appUrl: strin
   };
 
   const layout = wallLayout(
-    streams.length,
+    visibleStreams.length,
     viewport.w - WALL_GAP_PX * 2,
     viewport.h - WALL_BAR_PX - WALL_GAP_PX,
   );
@@ -832,27 +967,35 @@ export function LiveCameraWall({ lang, appUrl }: { lang: LangMode; appUrl: strin
         </div>
       </div>
       {/* Fixed-size 16:9 tiles wrapped and centred, so a short last row sits in the middle */}
-      <div
-        className="flex min-h-0 flex-1 flex-wrap content-center justify-center"
-        style={{
-          gap: WALL_GAP_PX,
-          paddingBottom: WALL_GAP_PX,
-          // Exactly `cols` tiles wide, so a wide screen can't squeeze extra tiles into a row
-          width: layout.cols * layout.tileW + (layout.cols - 1) * WALL_GAP_PX,
-          alignSelf: 'center',
-        }}
-      >
-        {streams.map((stream) => (
-          <StreamCard
-            key={stream.id}
-            stream={stream}
-            lang={lang}
-            active
-            lowData={false}
-            wallSize={{ w: layout.tileW, h: layout.tileH }}
-          />
-        ))}
-      </div>
+      {visibleStreams.length ? (
+        <div
+          className="flex min-h-0 flex-1 flex-wrap content-center justify-center"
+          style={{
+            gap: WALL_GAP_PX,
+            paddingBottom: WALL_GAP_PX,
+            // Exactly `cols` tiles wide, so a wide screen can't squeeze extra tiles into a row
+            width: layout.cols * layout.tileW + (layout.cols - 1) * WALL_GAP_PX,
+            alignSelf: 'center',
+          }}
+        >
+          {visibleStreams.map((stream) => (
+            <StreamCard
+              key={stream.id}
+              stream={stream}
+              lang={lang}
+              active
+              lowData={false}
+              wallSize={{ w: layout.tileW, h: layout.tileH }}
+              onOffline={markOffline}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 text-sm text-[#7d8590]">
+          <VideoOff className="h-5 w-5" />
+          {t(lang, 'cameraOffline')}
+        </div>
+      )}
     </div>
   );
 }

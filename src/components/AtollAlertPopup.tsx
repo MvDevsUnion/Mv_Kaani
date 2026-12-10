@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { CheckCircle2, Clock, MapPin, X } from 'lucide-react';
-import type { LangMode } from '../types/api';
+import type { AlertLevel, LangMode } from '../types/api';
 import type { AtollAlertGroup } from '../utils/atollAlerts';
 import { alertLevelStyle, formatMvtTime } from '../utils/format';
 import { t } from '../utils/i18n';
@@ -11,9 +11,22 @@ interface AtollAlertPopupProps {
   onClose: () => void;
 }
 
+function LevelBadge({ level }: { level: AlertLevel }) {
+  const style = alertLevelStyle(level);
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded border px-2 py-0.5 text-[11px] font-semibold font-sans ${style.badge}`}
+    >
+      <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
+      {style.label}
+    </span>
+  );
+}
+
 export function AtollAlertPopup({ group, lang, onClose }: AtollAlertPopupProps) {
   const closeRef = useRef<HTMLButtonElement>(null);
-  const levelStyle = group.level ? alertLevelStyle(group.level) : null;
+  // The header shows the atoll's highest level; with several alerts each one gets its own badge too
+  const badgeEach = group.alerts.length > 1;
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -49,14 +62,7 @@ export function AtollAlertPopup({ group, lang, onClose }: AtollAlertPopupProps) 
             <h3 id="atoll-alert-popup-title" className="text-lg font-semibold text-[#f1f3f5]">
               {group.name}
             </h3>
-            {levelStyle && (
-              <span
-                className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[11px] font-semibold font-sans ${levelStyle.badge}`}
-              >
-                <span className={`h-1.5 w-1.5 rounded-full ${levelStyle.dot}`} />
-                {levelStyle.label}
-              </span>
-            )}
+            {group.level && <LevelBadge level={group.level} />}
           </div>
           <button
             ref={closeRef}
@@ -96,16 +102,21 @@ export function AtollAlertPopup({ group, lang, onClose }: AtollAlertPopupProps) 
 
               return (
                 <div key={alert.alert_key} className="space-y-2">
-                  {title && (
-                    <h4
-                      className={
-                        isDv
-                          ? 'font-dv text-base text-[#f1f3f5]'
-                          : 'text-sm font-semibold text-[#f1f3f5]'
-                      }
-                    >
-                      {title}
-                    </h4>
+                  {(title || badgeEach) && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {badgeEach && <LevelBadge level={alert.level} />}
+                      {title && (
+                        <h4
+                          className={
+                            isDv
+                              ? 'font-dv text-base text-[#f1f3f5]'
+                              : 'text-sm font-semibold text-[#f1f3f5]'
+                          }
+                        >
+                          {title}
+                        </h4>
+                      )}
+                    </div>
                   )}
                   {desc && (
                     <p

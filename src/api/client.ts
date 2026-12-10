@@ -1,4 +1,5 @@
 import type {
+  CreditsResponse,
   HealthResponse,
   HotlinesResponse,
   KaaniResponse,
@@ -110,4 +111,6 @@ export const api = {
     getJson<RequestsResponse>('/v1/requests', undefined, signal),
   getSources: (signal?: AbortSignal) =>
     getJson<SourcesResponse>('/v1/sources', undefined, signal),
+  getCredits: (signal?: AbortSignal) =>
+    getJson<CreditsResponse>('/v1/credits', undefined, signal),
 };

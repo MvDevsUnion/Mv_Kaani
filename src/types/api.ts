@@ -148,6 +148,23 @@ export interface SourcesResponse {
   sources: SourceStatus[];
 }
 
+/** Attribution for one upstream the API aggregates from */
+export interface Credit {
+  source: string;
+  name: string;
+  url: string;
+  /** news | social | meteorology | storm-tracker | forecast-model | community */
+  category: string;
+  description: string | null;
+  license: string | null;
+  attribution: string | null;
+}
+
+export interface CreditsResponse {
+  credits: Credit[];
+  count: number;
+}
+
 export interface KaaniTrackPoint {
   day: number | null;
   lon: number | null;
