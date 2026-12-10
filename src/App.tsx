@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { api } from './api/client';
 import { AlertsBanner } from './components/AlertsBanner';
+import { fetchContacts } from './data/contacts';
 import { fetchSituationRooms, mergeTrackers } from './data/situationrooms';
 import { CycloneTrackMap } from './components/CycloneTrackMap';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -402,7 +403,9 @@ export default function App() {
       if (isManual) setRefreshing(true);
 
       const startedAt = Date.now();
-      const next = { ...snapshotRef.current };
+      // Only what this run fetched; it is merged into the latest snapshot at the end, so a file
+      // that loaded meanwhile (hotlines, situation rooms) isn't overwritten by an older copy
+      const fetched: Partial<CachedSnapshot> = {};
       const errors: string[] = [];
       let attempted = 0;
       let succeeded = 0;
@@ -424,7 +427,7 @@ export default function App() {
         try {
           const value = pick(await request());
           updateIfChanged(key, value, setter);
-          next[key] = value;
+          fetched[key] = value;
           succeeded++;
         } catch (err) {
           // Still due, so it's retried on the next tick
@@ -447,7 +450,6 @@ export default function App() {
         refresh('helpRequests', REQUESTS_REFRESH_MS, api.getRequests, (r) => r, setHelpRequests),
         refresh('health', STATUS_REFRESH_MS, api.getHealth, (r) => r, setHealth, true),
         refresh('sources', STATUS_REFRESH_MS, api.getSources, (r) => r.sources, setSources),
-        refresh('hotlines', DIRECTORY_REFRESH_MS, api.getHotlines, (r) => r.hotlines, setHotlines),
         refresh('sims', DIRECTORY_REFRESH_MS, api.getSims, (r) => r.sims, setSims),
         refresh(
           'volunteers',
@@ -464,6 +466,7 @@ export default function App() {
           setLoadError(`Unable to reach API (${errors[0] || 'network error'}).`);
         } else {
           setLoadError(null);
+          const next = { ...snapshotRef.current, ...fetched };
           snapshotRef.current = next;
           writeSnapshot(next);
         }
@@ -505,6 +508,45 @@ export default function App() {
       });
     return () => controller.abort();
   }, []);
+
+  // Hotlines come from public/contacts.json, fetched once. The API is only the backup, asked
+  // when the file can't be read or has no usable entries; if both fail, the saved list stays
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const keep = (list: Hotline[]) => {
+      if (signal.aborted) return;
+      updateIfChanged('hotlines', list, setHotlines);
+      const next = { ...snapshotRef.current, hotlines: list };
+      snapshotRef.current = next;
+      writeSnapshot(next);
+    };
+
+    (async () => {
+      try {
+        const fromFile = await fetchContacts(signal);
+        if (fromFile.length > 0) {
+          keep(fromFile);
+          return;
+        }
+      } catch {
+        // unreadable file; fall through to the API
+      }
+      // StrictMode runs effects twice in dev and cancels the first run, which must not go on
+      // to call the API
+      if (signal.aborted) return;
+      console.warn('contacts.json could not be used; loading hotlines from the API instead');
+      try {
+        const res = await api.getHotlines(signal);
+        // An empty answer must not replace a good saved list
+        if (Array.isArray(res.hotlines) && res.hotlines.length > 0) keep(res.hotlines);
+      } catch {
+        // keep whatever the saved snapshot had
+      }
+    })();
+
+    return () => controller.abort();
+  }, [updateIfChanged]);
 
   // Track connectivity and pull fresh data as soon as the connection returns
   useEffect(() => {
