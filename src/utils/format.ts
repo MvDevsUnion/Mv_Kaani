@@ -115,6 +115,18 @@ export function formatNumber(n: number | null | undefined, decimals = 1): string
   return Number.isInteger(n) ? String(n) : n.toFixed(decimals);
 }
 
+/**
+ * Splits a hotline's number text into numbers a phone can dial, so each one gets its own call
+ * button: "100 or 1417" → ["100", "1417"], "333 3456" → ["3333456"]. Letters must never reach a
+ * tel: link, because phones read them as keypad digits ("100or1417" dials 100671417).
+ */
+export function dialableNumbers(text: string): string[] {
+  return text
+    .split(/\s+or\s+|[/,;]/i)
+    .map((part) => part.replace(/[^\d+]/g, ''))
+    .filter(Boolean);
+}
+
 export function formatCompactNumber(n: number | null | undefined): string {
   if (n === null || n === undefined) return '0';
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;

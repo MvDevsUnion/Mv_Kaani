@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Check, Copy, ExternalLink, HeartHandshake, Phone, Send } from 'lucide-react';
 import type { Hotline, LangMode, Sim, SourceStatus, VolunteerItem } from '../types/api';
-import { formatRelativeTime } from '../utils/format';
+import { dialableNumbers, formatRelativeTime } from '../utils/format';
 import { t } from '../utils/i18n';
 
 interface ResourcesStatusViewProps {
@@ -86,12 +86,20 @@ export function ResourcesStatusView({
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <a
-                      href={`tel:${h.number.replace(/\s+/g, '')}`}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 rounded bg-[#d94848]/20 border border-[#d94848]/40 px-2.5 py-1.5 text-xs font-medium text-[#f5b5b5] hover:bg-[#d94848]/30 transition"
-                    >
-                      <Phone className="h-3 w-3" /> {t(lang, 'call')}
-                    </a>
+                    {dialableNumbers(h.number).map((num, _, all) => (
+                      <a
+                        key={num}
+                        href={`tel:${num}`}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 rounded bg-[#d94848]/20 border border-[#d94848]/40 px-2.5 py-1.5 text-xs font-medium text-[#f5b5b5] hover:bg-[#d94848]/30 transition"
+                      >
+                        <Phone className="h-3 w-3" /> {t(lang, 'call')}
+                        {all.length > 1 && (
+                          <span dir="ltr" className="num">
+                            {num}
+                          </span>
+                        )}
+                      </a>
+                    ))}
                     <button
                       type="button"
                       onClick={() => copyNum(h.number)}
@@ -118,7 +126,7 @@ export function ResourcesStatusView({
                   className="px-3.5 py-2.5 flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <div className="text-xs text-[#c9d1d9] truncate font-sans">{h.name}</div>
+                    <div className="text-xs text-[#c9d1d9] font-sans">{h.name}</div>
                     <div className="text-sm font-semibold text-[#f1f3f5]">
                       <span dir="ltr" className="num">
                         {h.number}
@@ -126,12 +134,24 @@ export function ResourcesStatusView({
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <a
-                      href={`tel:${h.number.replace(/\s+/g, '')}`}
-                      className="inline-flex items-center gap-1 rounded border border-[#2a313e] bg-[#13161b] px-2.5 py-1.5 text-xs text-[#d0d7de] hover:border-[#4b5563] hover:text-white transition"
-                    >
-                      <Phone className="h-3 w-3" /> {t(lang, 'call')}
-                    </a>
+                    {dialableNumbers(h.number).map((num, _, all) => (
+                      <a
+                        key={num}
+                        href={`tel:${num}`}
+                        aria-label={`${t(lang, 'call')} ${num}`}
+                        className="inline-flex items-center gap-1 rounded border border-[#2a313e] bg-[#13161b] px-2.5 py-1.5 text-xs text-[#d0d7de] hover:border-[#4b5563] hover:text-white transition"
+                      >
+                        <Phone className="h-3 w-3" />
+                        {/* Several numbers: show each one instead of the word, to leave room for the name */}
+                        {all.length > 1 ? (
+                          <span dir="ltr" className="num">
+                            {num}
+                          </span>
+                        ) : (
+                          t(lang, 'call')
+                        )}
+                      </a>
+                    ))}
                     <button
                       type="button"
                       onClick={() => copyNum(h.number)}
