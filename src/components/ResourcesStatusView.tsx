@@ -24,7 +24,7 @@ function sourceHealth(s: SourceStatus): 'ok' | 'stale' | 'error' {
   return 'ok';
 }
 
-const PRIORITY_NUMBERS = new Set(['115', '119', '118', '102', '191']);
+const PRIORITY_NUMBERS = new Set(['115', '911', '118', '102', '191']);
 
 function formatCategory(cat: string | null): string {
   if (!cat) return '';

@@ -9,7 +9,7 @@ interface HotlinesModalProps {
   lang: LangMode;
 }
 
-const PRIORITY_NUMBERS = new Set(['115', '119', '118', '102', '191']);
+const PRIORITY_NUMBERS = new Set(['115', '911', '118', '102', '191']);
 
 export function HotlinesModal({ open, onClose, hotlines, lang }: HotlinesModalProps) {
   if (!open) return null;
