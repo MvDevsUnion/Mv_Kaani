@@ -40,14 +40,28 @@ const FORECAST_DAYS = 7;
 // Stays under the 600-calls-per-minute limit; batches are spaced a minute apart
 const BATCH = 560;
 const RATE_WINDOW_MS = 61_000;
-// A local rebuild reuses recent data instead of spending the rate limit again
-const FRESH_MS = 30 * 60 * 1000;
+// A dropped connection is retried after this long
+const NETWORK_RETRY_MS = 10_000;
+// Data this recent is reused instead of spending the rate limit again. CI restores the last
+// build's files from its cache and sets WIND_MAX_AGE_MIN: pushes reuse a few hours' worth (a
+// GFS run only lands every 6 h), the scheduled rebuilds always refetch
+const FRESH_MS = Number(process.env.WIND_MAX_AGE_MIN ?? 30) * 60 * 1000;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function isFresh() {
+  if (FRESH_MS <= 0) return false;
   try {
     return Date.now() - (await stat(INDEX)).mtimeMs < FRESH_MS;
+  } catch {
+    return false;
+  }
+}
+
+async function hasPreviousData() {
+  try {
+    await stat(INDEX);
+    return true;
   } catch {
     return false;
   }
@@ -65,7 +79,17 @@ async function fetchBatch(points) {
     models: MODEL,
   });
   for (let attempt = 1; attempt <= 3; attempt++) {
-    const res = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
+    let res;
+    try {
+      res = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
+    } catch (err) {
+      // Node's "fetch failed" hides the real reason (reset, timeout, DNS) in err.cause
+      const reason = err.cause?.code ?? err.cause?.message ?? err.message;
+      if (attempt === 3) throw new Error(`network error: ${reason}`);
+      console.warn(`wind: network error (${reason}), retrying in ${NETWORK_RETRY_MS / 1000}s`);
+      await sleep(NETWORK_RETRY_MS);
+      continue;
+    }
     if (res.ok) {
       const body = await res.json();
       return Array.isArray(body) ? body : [body];
@@ -86,7 +110,7 @@ const frameKey = (time) => time.slice(0, 13).replace(/-/g, '');
 
 async function main() {
   if (!process.argv.includes('--force') && (await isFresh())) {
-    console.log('wind: public/wind is recent, skipping (use --force to refetch)');
+    console.log(`wind: public/wind is under ${FRESH_MS / 60000} min old, reusing it (use --force to refetch)`);
     return;
   }
 
@@ -156,7 +180,13 @@ async function main() {
   console.log(`wind: wrote ${frames.length} hourly frames (${frames[0]} to ${frames.at(-1)})`);
 }
 
-main().catch((err) => {
-  // Never fail the build over wind data; the map just hides the wind layer without it
-  console.warn(`wind: skipped, ${err.message}`);
+main().catch(async (err) => {
+  // Never fail the build over wind data. Files are only replaced after a complete fetch, so a
+  // previous copy (CI restores the last build's) ships as-is; with none the map has no wind
+  const fallback = (await hasPreviousData())
+    ? 'keeping the previous wind data'
+    : 'no previous wind data, the map will have no wind layer';
+  const message = `wind: fetch failed (${err.message}); ${fallback}`;
+  // ::warning:: shows on the GitHub Actions run summary, not just in the log
+  console.warn(process.env.GITHUB_ACTIONS ? `::warning::${message}` : message);
 });
