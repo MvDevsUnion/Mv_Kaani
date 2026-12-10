@@ -279,7 +279,7 @@ export function VolunteerBanner({
           <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[#9aa4b2]">
             {t(lang, 'volunteerRegistration')}
           </h3>
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5 max-sm:grid max-sm:grid-cols-2 max-sm:items-stretch">
             {volunteers.map((v) => (
               <a
                 key={v.id}
@@ -288,10 +288,10 @@ export function VolunteerBanner({
                 rel="noopener noreferrer"
                 dir="ltr"
                 onClick={(e) => e.stopPropagation()}
-                className="inline-flex items-center gap-1.5 rounded border border-[#242933] bg-[#0f1217] px-2.5 py-1 text-[11px] font-sans font-medium text-[#c9d1d9] hover:border-[#4b5563] hover:text-white transition"
+                className="inline-flex items-center gap-1.5 rounded bg-white/[0.04] px-2.5 py-1 text-[11px] font-sans font-medium text-[#c9d1d9] hover:bg-white/[0.08] hover:text-white transition max-sm:min-w-0 max-sm:justify-between max-sm:py-1.5 max-sm:last:odd:col-span-2"
               >
                 <span>{v.name}</span>
-                <ExternalLink className="h-3 w-3 text-[#7d8590]" />
+                <ExternalLink className="h-3 w-3 shrink-0 text-[#7d8590]" />
               </a>
             ))}
           </div>
