@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { api } from './api/client';
 import { AlertsBanner } from './components/AlertsBanner';
+import { fetchHotlines } from './data/hotlines';
 import { fetchSituationRooms, mergeTrackers } from './data/situationrooms';
 import { CycloneTrackMap } from './components/CycloneTrackMap';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -386,7 +387,6 @@ export default function App() {
         api.getKaani(),
         api.getMet(),
         api.getTweets({ limit: 6 }),
-        api.getHotlines(),
         api.getSims(),
         api.getVolunteers(),
         api.getSources(),
@@ -395,7 +395,7 @@ export default function App() {
       let successCount = 0;
       const errors: string[] = [];
 
-      const [rHealth, rKaani, rMet, rTweets, rHotlines, rSims, rVolunteers, rSources] = results;
+      const [rHealth, rKaani, rMet, rTweets, rSims, rVolunteers, rSources] = results;
 
       if (rHealth.status === 'fulfilled') {
         updateIfChanged('health', rHealth.value, setHealth);
@@ -416,11 +416,6 @@ export default function App() {
         updateIfChanged('tweets', rTweets.value.items, setLatestTweets);
         successCount++;
       } else errors.push(rTweets.reason?.message || 'tweets');
-
-      if (rHotlines.status === 'fulfilled') {
-        updateIfChanged('hotlines', rHotlines.value.hotlines, setHotlines);
-        successCount++;
-      }
 
       if (rSims.status === 'fulfilled') {
         updateIfChanged('sims', rSims.value.sims, setSims);
@@ -446,7 +441,6 @@ export default function App() {
         if (rKaani.status === 'fulfilled') next.kaani = rKaani.value;
         if (rMet.status === 'fulfilled') next.met = rMet.value;
         if (rTweets.status === 'fulfilled') next.tweets = rTweets.value.items;
-        if (rHotlines.status === 'fulfilled') next.hotlines = rHotlines.value.hotlines;
         if (rSims.status === 'fulfilled') next.sims = rSims.value.sims;
         if (rVolunteers.status === 'fulfilled') next.volunteers = rVolunteers.value.volunteers;
         if (rSources.status === 'fulfilled') next.sources = rSources.value.sources;
@@ -482,6 +476,45 @@ export default function App() {
       });
     return () => controller.abort();
   }, []);
+
+  // Hotlines come from public/hotlines.json, fetched once. The API is only the backup, asked
+  // when the file can't be read or has no usable entries; if both fail, the saved list stays
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const keep = (list: Hotline[]) => {
+      if (signal.aborted) return;
+      updateIfChanged('hotlines', list, setHotlines);
+      const next = { ...snapshotRef.current, hotlines: list };
+      snapshotRef.current = next;
+      writeSnapshot(next);
+    };
+
+    (async () => {
+      try {
+        const fromFile = await fetchHotlines(signal);
+        if (fromFile.length > 0) {
+          keep(fromFile);
+          return;
+        }
+      } catch {
+        // unreadable file; fall through to the API
+      }
+      // StrictMode runs effects twice in dev and cancels the first run, which must not go on
+      // to call the API
+      if (signal.aborted) return;
+      console.warn('hotlines.json could not be used; loading hotlines from the API instead');
+      try {
+        const res = await api.getHotlines(signal);
+        // An empty answer must not replace a good saved list
+        if (Array.isArray(res.hotlines) && res.hotlines.length > 0) keep(res.hotlines);
+      } catch {
+        // keep whatever the saved snapshot had
+      }
+    })();
+
+    return () => controller.abort();
+  }, [updateIfChanged]);
 
   // Track connectivity and pull fresh data as soon as the connection returns
   useEffect(() => {

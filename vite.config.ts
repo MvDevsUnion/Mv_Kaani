@@ -107,6 +107,16 @@ export default defineConfig({
             },
           },
           {
+            // Hand-curated hotlines served from public/; last copy offline
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.endsWith('/hotlines.json'),
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'kaani-hotlines',
+              networkTimeoutSeconds: 6,
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
             // Esri satellite + label tiles rarely change
             urlPattern: ({ url }) => url.origin === 'https://server.arcgisonline.com',
             handler: 'CacheFirst',
