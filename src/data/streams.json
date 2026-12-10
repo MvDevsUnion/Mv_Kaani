@@ -221,6 +221,22 @@
         "name": "Andrei Poltoratsky",
         "url": "https://www.youtube.com/@abittertragicjoke"
       }
+    },
+    {
+      "id": "hulhumale-phase-2",
+      "name": "Hulhumalé",
+      "name_dv": "ހުޅުމާލެ",
+      "label": "Phase 2",
+      "label_dv": "ފޭސް 2",
+      "atoll": "K",
+      "atoll_dv": "ކ",
+      "kind": "twitch",
+      "low_data": true,
+      "twitch_channel": "datashard",
+      "source": {
+        "name": "DataShard",
+        "url": "https://www.twitch.tv/datashard"
+      }
     }
   ]
 }
