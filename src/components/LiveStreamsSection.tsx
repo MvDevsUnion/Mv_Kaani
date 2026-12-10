@@ -33,6 +33,9 @@ const LOW_DATA_KEY = 'mv-kaani-low-data';
 const OFFSCREEN_GRACE_MS = 10_000;
 // If YouTube never reports playing (e.g. autoplay blocked), stop covering its player after this
 const YOUTUBE_THUMB_MAX_MS = 8_000;
+// A paused live embed resumes from where it stopped, which after a while is far behind live. One
+// paused longer than this is reloaded on resume instead, which starts it at the live edge
+const YOUTUBE_RELOAD_AFTER_PAUSE_MS = 15_000;
 
 function readLowData(): boolean {
   try {
@@ -162,6 +165,9 @@ function YouTubeTile({ stream, active }: { stream: LiveStream; active: boolean }
   const [mounted, setMounted] = useState(false);
   // Player has shown video; until then its black loading screen stays hidden under the thumbnail
   const [ready, setReady] = useState(false);
+  // Bumped to reload the embed after a long pause
+  const [loadCount, setLoadCount] = useState(0);
+  const pausedAtRef = useRef<number | null>(null);
   const playing = active && onScreen;
   const id = stream.youtube_id!;
 
@@ -197,7 +203,23 @@ function YouTubeTile({ stream, active }: { stream: LiveStream; active: boolean }
       YOUTUBE_ORIGIN,
     );
   };
-  useEffect(sendState, [playing]);
+  useEffect(() => {
+    if (!mounted) return;
+    if (!playing) {
+      pausedAtRef.current ??= Date.now();
+      sendState();
+      return;
+    }
+    const pausedAt = pausedAtRef.current;
+    pausedAtRef.current = null;
+    if (pausedAt !== null && Date.now() - pausedAt > YOUTUBE_RELOAD_AFTER_PAUSE_MS) {
+      // A fresh embed starts at the live edge; the thumbnail covers it while it loads
+      setReady(false);
+      setLoadCount((n) => n + 1);
+    } else {
+      sendState();
+    }
+  }, [playing]);
 
   const onFrameLoad = () => {
     frameRef.current?.contentWindow?.postMessage(
@@ -211,6 +233,7 @@ function YouTubeTile({ stream, active }: { stream: LiveStream; active: boolean }
     <div ref={ref} className="absolute inset-0">
       {mounted && (
         <iframe
+          key={loadCount}
           ref={frameRef}
           className="absolute inset-0 h-full w-full"
           src={`${YOUTUBE_ORIGIN}/embed/${id}?autoplay=1&mute=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`}

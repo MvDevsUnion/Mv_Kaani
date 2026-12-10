@@ -66,6 +66,23 @@
       "source": { "name": "kaani.io by Dhiraagu" }
     },
     {
+      "id": "hulhumale-manhattan-grand",
+      "name": "Hulhumalé",
+      "name_dv": "ހުޅުމާލެ",
+      "label": "Manhattan Grand Hotel",
+      "label_dv": "މެންހެޓަން ގްރޭންޑް ހޮޓެލް",
+      "atoll": "K",
+      "atoll_dv": "ކ",
+      "kind": "youtube",
+      "low_data": true,
+      "youtube_id": "mDEs0snJ-Wg",
+      "source": {
+        "name": "Manhattan Grand Hotel",
+        "name_dv": "މެންހެޓަން ގްރޭންޑް ހޮޓެލް",
+        "url": "https://manhattangrandhotel.com/"
+      }
+    },
+    {
       "id": "kaani-male",
       "name": "Malé",
       "name_dv": "މާލެ",
