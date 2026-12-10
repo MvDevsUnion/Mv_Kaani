@@ -25,5 +25,12 @@
   { "id": "adk-ambulance", "name": "ADK Ambulance", "numbers": ["1440"] },
   { "id": "child-social", "name": "Child and Social Services", "numbers": ["1412"] },
   { "id": "mental-health", "name": "National Mental Health Helpline (24h)", "numbers": ["1677"] },
-  { "id": "agronet", "name": "Agronet (farmers, 24h)", "numbers": ["303 0440"] }
+  { "id": "agronet", "name": "Agronet (farmers, 24h)", "numbers": ["303 0440"] },
+  // Maldives Immigration storm lines, only for 11–12 Dec 2026 (their post on X). Remove after.
+  { "id": "immigration-passports", "name": "Immigration (passports)", "numbers": ["955 5333"] },
+  { "id": "immigration-work-visas", "name": "Immigration (work visas)", "numbers": ["919 9153"] },
+  { "id": "immigration-other-visas", "name": "Immigration (other visas)", "numbers": ["919 9157"] },
+  { "id": "immigration-enforcement", "name": "Immigration (enforcement & compliance)", "numbers": ["798 0408"] },
+  { "id": "immigration-airport", "name": "Immigration (airport)", "numbers": ["955 5222"] },
+  { "id": "immigration-seaport", "name": "Immigration (seaport)", "numbers": ["919 9187"] }
 ]
