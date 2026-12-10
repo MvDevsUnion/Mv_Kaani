@@ -120,6 +120,47 @@ export interface SourcesResponse {
   sources: SourceStatus[];
 }
 
+/** Attribution for one upstream the API aggregates from */
+export interface Credit {
+  source: string;
+  name: string;
+  url: string;
+  /** news | social | meteorology | storm-tracker | forecast-model | community */
+  category: string;
+  description: string | null;
+  license: string | null;
+  attribution: string | null;
+}
+
+export interface CreditsResponse {
+  credits: Credit[];
+  count: number;
+}
+
+/** An islandhero.org help request. The API passes these through verbatim, so any field may be missing */
+export interface HelpRequest {
+  code?: string;
+  text?: string;
+  category?: string | null;
+  area?: string | null;
+  /** open | accepted | done, as seen so far */
+  status?: string | null;
+  /** Volunteer who took the request */
+  hero?: string | null;
+  /** Epoch milliseconds */
+  createdAt?: number | null;
+  acceptedAt?: number | null;
+  doneAt?: number | null;
+}
+
+export interface RequestsResponse {
+  captured_at: string | null;
+  /** The API's cached copy of the board is out of date */
+  stale: boolean;
+  requests: HelpRequest[];
+  count: number;
+}
+
 export interface KaaniTrackPoint {
   day: number | null;
   lon: number | null;

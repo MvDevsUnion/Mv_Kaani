@@ -25,11 +25,13 @@ import { SeverityTimeline } from './components/SeverityTimeline';
 import { VolunteerBanner } from './components/VolunteerBanner';
 import { WeatherView } from './components/WeatherView';
 import type {
+  Credit,
   HealthResponse,
   Hotline,
   KaaniResponse,
   LangMode,
   MetResponse,
+  RequestsResponse,
   Sim,
   SourceStatus,
   SpeedUnit,
@@ -95,6 +97,8 @@ interface CachedSnapshot {
   situationRooms?: Sim[];
   volunteers?: VolunteerItem[];
   sources?: SourceStatus[];
+  credits?: Credit[];
+  helpRequests?: RequestsResponse;
 }
 
 function readSnapshot(): CachedSnapshot {
@@ -115,6 +119,16 @@ function writeSnapshot(snapshot: CachedSnapshot) {
 }
 
 const initialSnapshot = readSnapshot();
+
+// How often each part of the snapshot is fetched again. The storm, Met data and dispatches move
+// minute to minute; directories and credits hardly ever change. Nothing is polled while the tab
+// is hidden, and coming back only fetches what has gone stale
+const LIVE_REFRESH_MS = 60_000;
+const REQUESTS_REFRESH_MS = 2 * 60_000;
+const STATUS_REFRESH_MS = 5 * 60_000;
+const DIRECTORY_REFRESH_MS = 30 * 60_000;
+// Timers drift a little, so a part fetched almost a full interval ago still counts as due
+const REFRESH_SLACK_MS = 5_000;
 
 // Dragging the map's wind slider re-renders App every hour step; these sections don't depend
 // on the picked time, so they skip those renders
@@ -183,6 +197,10 @@ export default function App() {
     initialSnapshot.volunteers ?? [],
   );
   const [sources, setSources] = useState<SourceStatus[]>(initialSnapshot.sources ?? []);
+  const [credits, setCredits] = useState<Credit[]>(initialSnapshot.credits ?? []);
+  const [helpRequests, setHelpRequests] = useState<RequestsResponse | null>(
+    initialSnapshot.helpRequests ?? null,
+  );
   const [online, setOnline] = useState(() => navigator.onLine);
   // Only asked for from the track map's location button; Malé is the reference until then
   const {
@@ -197,6 +215,7 @@ export default function App() {
 
   const fingerprintsRef = useRef<Record<string, string>>({});
   const snapshotRef = useRef<CachedSnapshot>(initialSnapshot);
+  const fetchedAtRef = useRef<Partial<Record<keyof CachedSnapshot, number>>>({});
   const mainRef = useRef<HTMLElement | null>(null);
   const tweetsRailRef = useRef<HTMLDivElement | null>(null);
   const lightboxRef = useRef<HTMLDivElement | null>(null);
@@ -377,81 +396,77 @@ export default function App() {
     [],
   );
 
+  // Fetches the parts of the snapshot that are due; a manual refresh fetches everything
   const loadSnapshot = useCallback(
     async (isManual = false) => {
       if (isManual) setRefreshing(true);
 
-      const results = await Promise.allSettled([
-        api.getHealth(),
-        api.getKaani(),
-        api.getMet(),
-        api.getTweets({ limit: 6 }),
-        api.getHotlines(),
-        api.getSims(),
-        api.getVolunteers(),
-        api.getSources(),
+      const startedAt = Date.now();
+      const next = { ...snapshotRef.current };
+      const errors: string[] = [];
+      let attempted = 0;
+      let succeeded = 0;
+
+      const refresh = async <R, K extends keyof CachedSnapshot>(
+        key: K,
+        everyMs: number,
+        request: () => Promise<R>,
+        pick: (res: R) => NonNullable<CachedSnapshot[K]>,
+        setter: (value: NonNullable<CachedSnapshot[K]>) => void,
+        // The core feeds; only their failures are reported
+        core = false,
+      ) => {
+        const last = fetchedAtRef.current[key] ?? 0;
+        if (!isManual && startedAt - last < everyMs - REFRESH_SLACK_MS) return;
+        attempted++;
+        // Claimed up front, so a tick and a tab switch landing together don't both fetch it
+        fetchedAtRef.current[key] = startedAt;
+        try {
+          const value = pick(await request());
+          updateIfChanged(key, value, setter);
+          next[key] = value;
+          succeeded++;
+        } catch (err) {
+          // Still due, so it's retried on the next tick
+          fetchedAtRef.current[key] = last;
+          if (core) errors.push(err instanceof Error ? err.message : key);
+        }
+      };
+
+      await Promise.all([
+        refresh('kaani', LIVE_REFRESH_MS, api.getKaani, (r) => r, setKaani, true),
+        refresh('met', LIVE_REFRESH_MS, api.getMet, (r) => r, setMet, true),
+        refresh(
+          'tweets',
+          LIVE_REFRESH_MS,
+          () => api.getTweets({ limit: 6 }),
+          (r) => r.items,
+          setLatestTweets,
+          true,
+        ),
+        refresh('helpRequests', REQUESTS_REFRESH_MS, api.getRequests, (r) => r, setHelpRequests),
+        refresh('health', STATUS_REFRESH_MS, api.getHealth, (r) => r, setHealth, true),
+        refresh('sources', STATUS_REFRESH_MS, api.getSources, (r) => r.sources, setSources),
+        refresh('hotlines', DIRECTORY_REFRESH_MS, api.getHotlines, (r) => r.hotlines, setHotlines),
+        refresh('sims', DIRECTORY_REFRESH_MS, api.getSims, (r) => r.sims, setSims),
+        refresh(
+          'volunteers',
+          DIRECTORY_REFRESH_MS,
+          api.getVolunteers,
+          (r) => r.volunteers,
+          setVolunteers,
+        ),
+        refresh('credits', DIRECTORY_REFRESH_MS, api.getCredits, (r) => r.credits, setCredits),
       ]);
 
-      let successCount = 0;
-      const errors: string[] = [];
-
-      const [rHealth, rKaani, rMet, rTweets, rHotlines, rSims, rVolunteers, rSources] = results;
-
-      if (rHealth.status === 'fulfilled') {
-        updateIfChanged('health', rHealth.value, setHealth);
-        successCount++;
-      } else errors.push(rHealth.reason?.message || 'health');
-
-      if (rKaani.status === 'fulfilled') {
-        updateIfChanged('kaani', rKaani.value, setKaani);
-        successCount++;
-      } else errors.push(rKaani.reason?.message || 'kaani');
-
-      if (rMet.status === 'fulfilled') {
-        updateIfChanged('met', rMet.value, setMet);
-        successCount++;
-      } else errors.push(rMet.reason?.message || 'met');
-
-      if (rTweets.status === 'fulfilled') {
-        updateIfChanged('tweets', rTweets.value.items, setLatestTweets);
-        successCount++;
-      } else errors.push(rTweets.reason?.message || 'tweets');
-
-      if (rHotlines.status === 'fulfilled') {
-        updateIfChanged('hotlines', rHotlines.value.hotlines, setHotlines);
-        successCount++;
-      }
-
-      if (rSims.status === 'fulfilled') {
-        updateIfChanged('sims', rSims.value.sims, setSims);
-        successCount++;
-      }
-
-      if (rVolunteers.status === 'fulfilled') {
-        updateIfChanged('volunteers', rVolunteers.value.volunteers, setVolunteers);
-        successCount++;
-      }
-
-      if (rSources.status === 'fulfilled') {
-        updateIfChanged('sources', rSources.value.sources, setSources);
-        successCount++;
-      }
-
-      if (successCount === 0) {
-        setLoadError(`Unable to reach API (${errors[0] || 'network error'}).`);
-      } else {
-        setLoadError(null);
-        const next = { ...snapshotRef.current };
-        if (rHealth.status === 'fulfilled') next.health = rHealth.value;
-        if (rKaani.status === 'fulfilled') next.kaani = rKaani.value;
-        if (rMet.status === 'fulfilled') next.met = rMet.value;
-        if (rTweets.status === 'fulfilled') next.tweets = rTweets.value.items;
-        if (rHotlines.status === 'fulfilled') next.hotlines = rHotlines.value.hotlines;
-        if (rSims.status === 'fulfilled') next.sims = rSims.value.sims;
-        if (rVolunteers.status === 'fulfilled') next.volunteers = rVolunteers.value.volunteers;
-        if (rSources.status === 'fulfilled') next.sources = rSources.value.sources;
-        snapshotRef.current = next;
-        writeSnapshot(next);
+      if (attempted > 0) {
+        if (succeeded === 0) {
+          setLoadError(`Unable to reach API (${errors[0] || 'network error'}).`);
+        } else {
+          setLoadError(null);
+          snapshotRef.current = next;
+          writeSnapshot(next);
+        }
       }
 
       setInitialLoading(false);
@@ -460,10 +475,18 @@ export default function App() {
     [updateIfChanged],
   );
 
+  // Ticks once a minute while the tab is visible; each tick fetches only what's due
   useEffect(() => {
-    loadSnapshot(false);
-    const interval = setInterval(() => loadSnapshot(false), 60_000);
-    return () => clearInterval(interval);
+    loadSnapshot();
+    const tick = () => {
+      if (document.visibilityState === 'visible') loadSnapshot();
+    };
+    const interval = setInterval(tick, LIVE_REFRESH_MS);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', tick);
+    };
   }, [loadSnapshot]);
 
   // Hand-curated situation rooms merge into the API's sims. The file is static, so
@@ -487,7 +510,7 @@ export default function App() {
   useEffect(() => {
     const goOnline = () => {
       setOnline(true);
-      loadSnapshot(false);
+      loadSnapshot();
     };
     const goOffline = () => setOnline(false);
     window.addEventListener('online', goOnline);
@@ -820,10 +843,11 @@ export default function App() {
               />
               <ErrorBoundary fallbackTitle="Services temporarily unavailable">
                 <ServicesSection
-                  hotlines={hotlines}
                   sims={trackerLinks}
                   volunteers={volunteers}
+                  helpRequests={helpRequests}
                   sources={sources}
+                  credits={credits}
                   lang={lang}
                 />
               </ErrorBoundary>
