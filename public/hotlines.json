@@ -7,6 +7,10 @@
   { "id": "fire", "name": "Fire", "numbers": ["118"] },
   { "id": "ambulance", "name": "Ambulance", "numbers": ["102"] },
   { "id": "coast-guard", "name": "Coast Guard", "numbers": ["191"] },
+  { "id": "mndf-north", "name": "MNDF Northern Area Command (HA, HDh, Sh, N, R, B, Lh)", "numbers": ["992 1805"] },
+  { "id": "mndf-male", "name": "MNDF Malé Area Command (K, AA, ADh, V)", "numbers": ["994 8578"] },
+  { "id": "mndf-central", "name": "MNDF Central Area Command (M, F, Dh, Th, L)", "numbers": ["990 6387"] },
+  { "id": "mndf-south", "name": "MNDF Southern Area Command (GA, GDh, Fuvahmulah, Addu)", "numbers": ["963 5804"] },
   { "id": "male-city-council", "name": "Malé City Council (Malé & Vilimalé)", "numbers": ["1622"] },
   { "id": "hdc", "name": "HDC (Hulhumalé)", "numbers": ["1516"] },
   { "id": "red-crescent", "name": "Maldivian Red Crescent", "numbers": ["1425"] },
@@ -19,5 +23,7 @@
   { "id": "national-ambulance", "name": "National Ambulance (Malé area, 24h)", "numbers": ["100"] },
   { "id": "hulhumale-hospital", "name": "Hulhumalé Hospital", "numbers": ["1417"] },
   { "id": "adk-ambulance", "name": "ADK Ambulance", "numbers": ["1440"] },
-  { "id": "child-social", "name": "Child and Social Services", "numbers": ["1412"] }
+  { "id": "child-social", "name": "Child and Social Services", "numbers": ["1412"] },
+  { "id": "mental-health", "name": "National Mental Health Helpline (24h)", "numbers": ["1677"] },
+  { "id": "agronet", "name": "Agronet (farmers, 24h)", "numbers": ["303 0440"] }
 ]
