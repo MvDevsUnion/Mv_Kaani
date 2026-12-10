@@ -8,7 +8,7 @@ import {
   forwardRef,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { StationWindGlyph } from './StationWindGlyph';
+import { StationWindMarkerGlyph } from './StationWindGlyph';
 import type { StationWind } from '../utils/stationWind';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -371,7 +371,7 @@ function StationWindMarker({ map, wind }: { map: maplibregl.Map; wind: StationWi
       .addTo(map);
     return () => { marker.remove(); };
   }, [element, map, wind.latitude, wind.longitude]);
-  return createPortal(<StationWindGlyph wind={wind} />, element);
+  return createPortal(<StationWindMarkerGlyph wind={wind} />, element);
 }
 
 export const MapLibreMapCanvas = forwardRef<MapLibreCanvasHandle, MapLibreMapCanvasProps>(

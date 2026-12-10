@@ -12,6 +12,11 @@ const MIN_AGE = 40;
 const MAX_AGE = 110;
 // Each frame keeps this much of the previous trails, which gives the fading streaks
 const TRAIL_KEEP = 0.92;
+// The speeds, lifetimes and fade above are per frame at 60 fps; each frame is scaled by the
+// time that actually passed. A frame waits this long before asking for the next, so 120 Hz
+// screens draw at 60 fps instead of having the browser build every frame of the page
+const FRAME_MS = 1000 / 60;
+const FRAME_WAIT_MS = 10;
 // Streak colour per severity band, the same bands the atolls are tinted with; calm air first
 const BAND_COLORS = [ATOLL_CALM_COLOR, ...ATOLL_WIND_BANDS.map((b) => b.color)];
 
@@ -27,13 +32,15 @@ export class WindParticles {
   private grid: WindGrid | null = null;
   private xs = new Float32Array(0);
   private ys = new Float32Array(0);
-  private ages = new Uint16Array(0);
-  private maxAges = new Uint16Array(0);
+  private ages = new Float32Array(0);
+  private maxAges = new Float32Array(0);
   private width = 0;
   private height = 0;
   private dpr = 1;
   private raf: number | null = null;
+  private timer: ReturnType<typeof setTimeout> | undefined;
   private running = false;
+  private lastFrame = 0;
   // One path per colour, refilled each frame, so a frame is a handful of strokes
   private readonly bandPaths = BAND_COLORS.map(() => [] as number[]);
 
@@ -66,6 +73,7 @@ export class WindParticles {
     if (this.running) return;
     this.running = true;
     this.canvas.style.display = '';
+    this.lastFrame = 0;
     this.raf = requestAnimationFrame(this.frame);
   }
 
@@ -73,6 +81,7 @@ export class WindParticles {
     this.running = false;
     if (this.raf !== null) cancelAnimationFrame(this.raf);
     this.raf = null;
+    clearTimeout(this.timer);
     this.clear();
     this.canvas.style.display = 'none';
   }
@@ -97,8 +106,8 @@ export class WindParticles {
     const count = Math.min(MAX_PARTICLES, Math.round((this.width * this.height) / AREA_PER_PARTICLE));
     this.xs = new Float32Array(count);
     this.ys = new Float32Array(count);
-    this.ages = new Uint16Array(count);
-    this.maxAges = new Uint16Array(count);
+    this.ages = new Float32Array(count);
+    this.maxAges = new Float32Array(count);
     for (let k = 0; k < count; k++) {
       this.spawn(k);
       // Stagger lifetimes so they don't all respawn on the same frame
@@ -117,15 +126,26 @@ export class WindParticles {
     this.maxAges[k] = MIN_AGE + Math.floor(Math.random() * (MAX_AGE - MIN_AGE));
   }
 
-  private frame = () => {
+  private frame = (time: number) => {
+    this.raf = null;
     if (!this.running) return;
-    this.raf = requestAnimationFrame(this.frame);
+    this.timer = setTimeout(
+      () => {
+        if (this.running) this.raf = requestAnimationFrame(this.frame);
+      },
+      Math.max(0, FRAME_WAIT_MS - (performance.now() - time)),
+    );
+    // In 60 fps frames; capped so a stall doesn't fling the particles
+    const step = this.lastFrame ? Math.min(time - this.lastFrame, 50) / FRAME_MS : 1;
+    this.lastFrame = time;
+    // Every move wipes the trails anyway, so leave the main thread to the pan or zoom
+    if (this.map.isMoving()) return;
     const grid = this.grid;
     const ctx = this.ctx;
     const dpr = this.dpr;
 
     ctx.globalCompositeOperation = 'destination-in';
-    ctx.fillStyle = `rgba(0,0,0,${TRAIL_KEEP})`;
+    ctx.fillStyle = `rgba(0,0,0,${TRAIL_KEEP ** step})`;
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     ctx.globalCompositeOperation = 'source-over';
     if (!grid) return;
@@ -146,8 +166,8 @@ export class WindParticles {
         this.spawn(k);
         continue;
       }
-      const nx = x + (w[0] * cosB - w[1] * sinB) * PX_PER_FRAME_PER_KMH;
-      const ny = y - (w[0] * sinB + w[1] * cosB) * PX_PER_FRAME_PER_KMH;
+      const nx = x + (w[0] * cosB - w[1] * sinB) * PX_PER_FRAME_PER_KMH * step;
+      const ny = y - (w[0] * sinB + w[1] * cosB) * PX_PER_FRAME_PER_KMH * step;
       if (nx < 0 || ny < 0 || nx > this.width || ny > this.height) {
         this.spawn(k);
         continue;
@@ -155,7 +175,7 @@ export class WindParticles {
       paths[windBandIndex(Math.hypot(w[0], w[1])) + 1].push(x * dpr, y * dpr, nx * dpr, ny * dpr);
       this.xs[k] = nx;
       this.ys[k] = ny;
-      this.ages[k]++;
+      this.ages[k] += step;
     }
 
     ctx.lineWidth = 1.4 * dpr;

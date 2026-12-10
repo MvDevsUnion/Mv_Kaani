@@ -716,7 +716,7 @@ function StreamCard({
       className={
         wall
           ? 'relative shrink-0 overflow-hidden bg-black'
-          : 'overflow-hidden rounded-md border border-[#242933] bg-[#0c1016]'
+          : 'offscreen-skip overflow-hidden rounded-md border border-[#242933] bg-[#0c1016]'
       }
       style={wallSize ? { width: wallSize.w, height: wallSize.h } : undefined}
     >
