@@ -139,6 +139,20 @@
       "source": { "name": "kaani.io by Dhiraagu" }
     },
     {
+      "id": "saalhanga-dhaalu",
+      "name": "Kudahuvadhoo",
+      "name_dv": "ކުޑަހުވަދޫ",
+      "atoll": "Dh",
+      "atoll_dv": "ދ",
+      "kind": "youtube",
+      "low_data": false,
+      "youtube_id": "6mVdXd_LPps",
+      "source": {
+        "name": "Saalhanga Media",
+        "url": "https://www.youtube.com/user/Saalhaga"
+      }
+    },
+    {
       "id": "sarlink-dharanboodhoo-jetty",
       "name": "Dharanboodhoo",
       "name_dv": "ދަރަނބޫދޫ",
