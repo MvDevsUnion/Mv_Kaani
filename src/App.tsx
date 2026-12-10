@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   ChevronLeft,
@@ -116,6 +116,12 @@ function writeSnapshot(snapshot: CachedSnapshot) {
 
 const initialSnapshot = readSnapshot();
 
+// Dragging the map's wind slider re-renders App every hour step; these sections don't depend
+// on the picked time, so they skip those renders
+const WeatherSection = memo(WeatherView);
+const ServicesSection = memo(ResourcesStatusView);
+const NewsSection = memo(NewswireView);
+
 function SectionHeading({ icon, label }: { icon: React.ReactNode; label: string }) {
   return (
     <div className="flex items-center gap-2 border-t border-[#242933] pt-6 text-[#f1f3f5]">
@@ -158,7 +164,10 @@ export default function App() {
   const [hotlinesOpen, setHotlinesOpen] = useState(false);
   const [lightbox, setLightbox] = useState<{ images: string[]; index: number } | null>(null);
 
-  const openLightbox = (images: string[], index: number) => setLightbox({ images, index });
+  const openLightbox = useCallback(
+    (images: string[], index: number) => setLightbox({ images, index }),
+    [],
+  );
   const lightboxOpen = lightbox !== null;
 
   const [health, setHealth] = useState<HealthResponse | null>(initialSnapshot.health ?? null);
@@ -523,7 +532,7 @@ export default function App() {
   ];
 
   const isHealthy = health?.status === 'ok';
-  const trackerLinks = mergeTrackers(sims, situationRooms);
+  const trackerLinks = useMemo(() => mergeTrackers(sims, situationRooms), [sims, situationRooms]);
 
   return (
     <div dir={lang === 'dv' ? 'rtl' : 'ltr'} className="min-h-screen flex flex-col bg-[#0d0f12] pb-20">
@@ -794,7 +803,7 @@ export default function App() {
                 label={t(lang, 'navWeather')}
               />
               <ErrorBoundary fallbackTitle="Weather temporarily unavailable">
-                <WeatherView
+                <WeatherSection
                   kaani={kaani}
                   met={met}
                   lang={lang}
@@ -810,7 +819,7 @@ export default function App() {
                 label={t(lang, 'navServices')}
               />
               <ErrorBoundary fallbackTitle="Services temporarily unavailable">
-                <ResourcesStatusView
+                <ServicesSection
                   hotlines={hotlines}
                   sims={trackerLinks}
                   volunteers={volunteers}
@@ -831,7 +840,7 @@ export default function App() {
                 label={t(lang, 'navNews')}
               />
               <ErrorBoundary fallbackTitle="News temporarily unavailable">
-                <NewswireView
+                <NewsSection
                   sources={sources}
                   lang={lang}
                   subTabRequest={newswireRequest}

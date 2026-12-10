@@ -1,4 +1,5 @@
 import type * as maplibregl from 'maplibre-gl';
+import { ATOLL_CALM_COLOR, ATOLL_WIND_BANDS, windBandIndex } from './atollSeverity';
 import { sampleWind, type WindGrid } from './windField';
 
 // Screen pixels moved per frame for each km/h of wind (100 km/h ≈ 4 px/frame ≈ 240 px/s).
@@ -11,10 +12,13 @@ const MIN_AGE = 40;
 const MAX_AGE = 110;
 // Each frame keeps this much of the previous trails, which gives the fading streaks
 const TRAIL_KEEP = 0.92;
+// Streak colour per severity band, the same bands the atolls are tinted with; calm air first
+const BAND_COLORS = [ATOLL_CALM_COLOR, ...ATOLL_WIND_BANDS.map((b) => b.color)];
 
 /**
  * Animated wind particles on a 2D canvas laid over the map's WebGL canvas, below the HTML
- * markers. Particles live in screen coordinates and sample the wind grid wherever they are.
+ * markers. Particles live in screen coordinates and sample the wind grid wherever they are,
+ * and each streak is coloured by the severity band of the wind it's moving in.
  */
 export class WindParticles {
   private readonly map: maplibregl.Map;
@@ -30,6 +34,8 @@ export class WindParticles {
   private dpr = 1;
   private raf: number | null = null;
   private running = false;
+  // One path per colour, refilled each frame, so a frame is a handful of strokes
+  private readonly bandPaths = BAND_COLORS.map(() => [] as number[]);
 
   constructor(map: maplibregl.Map) {
     this.map = map;
@@ -48,9 +54,11 @@ export class WindParticles {
   }
 
   setGrid(grid: WindGrid | null) {
+    const first = this.grid === null;
     this.grid = grid;
+    if (!first) return; // the next hour: keep the streaks moving, so scrubbing stays smooth
     this.clear();
-    // Fresh positions so the new field fills in evenly
+    // Fresh positions so the field fills in evenly
     for (let k = 0; k < this.xs.length; k++) this.spawn(k);
   }
 
@@ -127,9 +135,8 @@ export class WindParticles {
     const cosB = Math.cos(bearing);
     const sinB = Math.sin(bearing);
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.8)';
-    ctx.lineWidth = 1.1 * dpr;
-    ctx.beginPath();
+    const paths = this.bandPaths;
+    for (const path of paths) path.length = 0;
     for (let k = 0; k < this.xs.length; k++) {
       const x = this.xs[k];
       const y = this.ys[k];
@@ -145,12 +152,26 @@ export class WindParticles {
         this.spawn(k);
         continue;
       }
-      ctx.moveTo(x * dpr, y * dpr);
-      ctx.lineTo(nx * dpr, ny * dpr);
+      paths[windBandIndex(Math.hypot(w[0], w[1])) + 1].push(x * dpr, y * dpr, nx * dpr, ny * dpr);
       this.xs[k] = nx;
       this.ys[k] = ny;
       this.ages[k]++;
     }
-    ctx.stroke();
+
+    ctx.lineWidth = 1.4 * dpr;
+    ctx.lineCap = 'round';
+    for (let b = 0; b < paths.length; b++) {
+      const path = paths[b];
+      if (!path.length) continue;
+      ctx.strokeStyle = BAND_COLORS[b];
+      ctx.globalAlpha = b === 0 ? 0.7 : 0.95;
+      ctx.beginPath();
+      for (let i = 0; i < path.length; i += 4) {
+        ctx.moveTo(path[i], path[i + 1]);
+        ctx.lineTo(path[i + 2], path[i + 3]);
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
   };
 }

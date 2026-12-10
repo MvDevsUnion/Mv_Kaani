@@ -15,6 +15,21 @@ export default defineConfig({
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         live: fileURLToPath(new URL('./live/index.html', import.meta.url)),
       },
+      output: {
+        // Libraries get chunks of their own, so their hashed names (and what the service worker
+        // has to download again) only change when the library does, not with every app change.
+        // MapLibre alone is ~1 MB; it stays lazy, since only the map chunk imports it
+        codeSplitting: {
+          groups: [
+            { name: 'maplibre', test: /[\\/]node_modules[\\/]maplibre-gl[\\/]/, priority: 2 },
+            {
+              name: 'react',
+              test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 1,
+            },
+          ],
+        },
+      },
     },
   },
   plugins: [

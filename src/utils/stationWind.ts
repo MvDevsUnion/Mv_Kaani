@@ -1,4 +1,5 @@
 import type { KaaniPoint } from '../types/api';
+import { sampleWind, type WindGrid } from './windField';
 
 export interface StationWind {
   name: string;
@@ -20,6 +21,29 @@ export function stationWinds(points: KaaniPoint[]): StationWind[] {
 
     if (speed > 0 && (from == null || !Number.isFinite(from) || from < 0 || from > 360)) continue;
     winds.push({ name, latitude, longitude, speedMph: speed, flowDegrees: speed === 0 ? 0 : ((from ?? 0) + 180) % 360 });
+  }
+  return winds;
+}
+
+const KMH_PER_MPH = 1.609344;
+
+/** Model wind at each station for a forecast hour, sampled from the hourly grid */
+export function modelStationWinds(points: KaaniPoint[], grid: WindGrid): StationWind[] {
+  const winds: StationWind[] = [];
+  for (const { name, latitude, longitude } of points) {
+    if (latitude == null || !Number.isFinite(latitude) ||
+        longitude == null || !Number.isFinite(longitude)) continue;
+    const w = sampleWind(grid, longitude, latitude);
+    if (!w) continue;
+    // u/v already point where the wind is going
+    const [u, v] = w;
+    winds.push({
+      name,
+      latitude,
+      longitude,
+      speedMph: Math.hypot(u, v) / KMH_PER_MPH,
+      flowDegrees: (Math.atan2(u, v) * 180 / Math.PI + 360) % 360,
+    });
   }
   return winds;
 }

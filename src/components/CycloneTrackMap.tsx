@@ -1,4 +1,13 @@
-import { Suspense, lazy, memo, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Suspense,
+  lazy,
+  memo,
+  startTransition,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { ExternalLink, Loader2, LocateFixed, MapPin, Navigation, Wind } from 'lucide-react';
 import type {
   KaaniPoint,
@@ -21,8 +30,6 @@ import { t } from '../utils/i18n';
 import type { LocationStatus, UserLocation } from '../utils/location';
 import { distanceTarget, isMale, malePoint, nearestCity } from '../utils/stations';
 import {
-  WIND_COLOR_STOPS,
-  WIND_SCALE_MAX_KMH,
   frameKeyFor,
   loadWindFrame,
   loadWindIndex,
@@ -30,10 +37,11 @@ import {
   type WindIndex,
 } from '../utils/windField';
 import { ATOLL_WIND_BANDS, atollMaxWinds } from '../utils/atollSeverity';
+import { mvtDayProgress } from '../utils/stormClock';
 import { ErrorBoundary } from './ErrorBoundary';
 import { FallbackTrackSvg } from './FallbackTrackSvg';
 import type { MapLibreCanvasHandle } from './MapLibreMapCanvas';
-import { stationWinds } from '../utils/stationWind';
+import { modelStationWinds, stationWinds } from '../utils/stationWind';
 import { WindArrow } from './WindArrow';
 
 // Lazy-load MapLibre GL JS only when WebGL2 is actually available.
@@ -60,17 +68,11 @@ interface CycloneTrackMapProps {
 const ZOOM_EARTH_URL =
   'https://zoom.earth/places/maldives/male/#overlays=labels:off,lines:off';
 
-// Wind heatmap + particles are switched off for now: the GFS winds don't match our own
-// forecast. The hourly data still loads because the atoll colours use it.
-const WIND_LAYER_ENABLED = false;
 const WIND_KEY = 'mv-kaani-wind';
+// Wind hours fetched ahead on each side of the selected one, so scrubbing finds them ready
+const WIND_PREFETCH_HOURS = 3;
 // Re-check for a newer hourly build of the wind data
 const WIND_INDEX_REFRESH_MS = 30 * 60 * 1000;
-const KMH_PER_MPH = 1.609344;
-
-const WIND_GRADIENT = `linear-gradient(to right, ${WIND_COLOR_STOPS.map(
-  ([kmh, [r, g, b]]) => `rgb(${r},${g},${b}) ${(kmh / WIND_SCALE_MAX_KMH) * 100}%`,
-).join(', ')})`;
 
 function readWindPref(): boolean {
   try {
@@ -80,62 +82,156 @@ function readWindPref(): boolean {
   }
 }
 
-function WindLegend({
-  grid,
-  model,
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+const MVT_OFFSET_MS = 5 * HOUR_MS;
+const MVT_DAY = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Indian/Maldives',
+  day: 'numeric',
+  month: 'short',
+});
+
+// Wind frame keys are "YYYYMMDDTHH" in UTC
+function frameTime(key: string): number {
+  return Date.UTC(+key.slice(0, 4), +key.slice(4, 6) - 1, +key.slice(6, 8), +key.slice(9, 11));
+}
+
+// Scrubs the hourly model wind: the streaks, the atoll colours and the storm's position on the
+// track all follow the picked hour
+function WindTimeline({
+  index,
+  time,
+  now,
   missing,
-  speedUnit,
   lang,
+  onChange,
+  onNow,
 }: {
-  grid: WindGrid | null;
-  model: string | undefined;
+  index: WindIndex;
+  time: number;
+  now: number;
   missing: boolean;
-  speedUnit: SpeedUnit;
   lang: LangMode;
+  onChange: (time: number) => void;
+  onNow: () => void;
 }) {
-  const ticks = speedUnit === 'kmph' ? [0, 40, 80, 120, 160] : [0, 25, 50, 75, 100];
-  const toKmh = (n: number) => (speedUnit === 'kmph' ? n : n * KMH_PER_MPH);
+  const start = frameTime(index.frames[0]);
+  const end = frameTime(index.frames[index.frames.length - 1]);
+  const committed = Math.min(end, Math.max(start, Math.round(time / HOUR_MS) * HOUR_MS));
+
+  // The thumb follows the finger from local state; the map, atolls and track catch up at most
+  // once a frame, as a low-priority update that never holds up the drag
+  const [dragValue, setDragValue] = useState<number | null>(null);
+  const pendingRef = useRef<number | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
+  useEffect(() => {
+    // The selection has caught up with the thumb; follow it again (day buttons, Now)
+    if (dragValue !== null && committed === dragValue) setDragValue(null);
+  }, [committed, dragValue]);
+
+  useEffect(
+    () => () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    },
+    [],
+  );
+
+  const scrub = (next: number) => {
+    setDragValue(next);
+    pendingRef.current = next;
+    if (rafRef.current !== null) return;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null;
+      const picked = pendingRef.current;
+      pendingRef.current = null;
+      if (picked !== null) startTransition(() => onChangeRef.current(picked));
+    });
+  };
+
+  if (!(end > start)) return null;
+
+  const nowHour = Math.round(now / HOUR_MS) * HOUR_MS;
+  const value = dragValue ?? committed;
+  const offsetH = Math.round((value - nowHour) / HOUR_MS);
+  const pct = (ms: number) => ((ms - start) / (end - start)) * 100;
+  const valueLabel = formatMvtTime(new Date(value).toISOString(), { withDate: true });
+
+  // Midnight (Maldives time) of each day in range, for the tick labels
+  const days: number[] = [];
+  const firstMidnight = Math.ceil((start + MVT_OFFSET_MS) / DAY_MS) * DAY_MS - MVT_OFFSET_MS;
+  for (let d = firstMidnight; d < end; d += DAY_MS) days.push(d);
+
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-[#242933] bg-[#0f1217] px-4 py-2 text-[11px] text-[#8b949e]">
-      <div dir="ltr" className="w-44 shrink-0">
-        <div className="h-1.5 rounded-full" style={{ background: WIND_GRADIENT }} />
-        <div className="relative mt-0.5 h-3.5 num text-[10px] text-[#7d8590]">
-          {ticks.map((n) => (
-            <span
-              key={n}
-              className="absolute -translate-x-1/2"
-              style={{ left: `${Math.min(100, (toKmh(n) / WIND_SCALE_MAX_KMH) * 100)}%` }}
-            >
-              {n}
+    <div className="space-y-1 border-t border-[#242933] bg-[#0f1217] px-4 pt-2.5 pb-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px]">
+        <span className="inline-flex items-baseline gap-1.5 text-[#8b949e]">
+          <span className={lang === 'dv' ? 'font-dv' : ''}>{t(lang, 'windLayer')}</span>
+          <strong dir="ltr" className="num font-semibold text-[#f1f3f5]">
+            {valueLabel}
+          </strong>
+          {offsetH !== 0 && (
+            <span dir="ltr" className="num text-[#7d8590]">
+              {offsetH > 0 ? `+${offsetH}` : offsetH} h
             </span>
-          ))}
-        </div>
+          )}
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <span className="text-[10px] text-[#6e7681]">
+            {missing ? t(lang, 'windNoData') : `${index.model ? `${index.model} via ` : ''}Open-Meteo`}
+          </span>
+          <button
+            type="button"
+            onClick={onNow}
+            disabled={offsetH === 0}
+            className="rounded border border-[#242933] bg-[#13161b] px-2 py-0.5 text-[#c9d1d9] hover:text-white transition cursor-pointer disabled:cursor-default disabled:opacity-50"
+          >
+            <span className={lang === 'dv' ? 'font-dv' : ''}>{t(lang, 'windNow')}</span>
+          </button>
+        </span>
       </div>
-      <span dir="ltr" className="-ms-1 text-[10px] text-[#7d8590]">
-        {speedUnitLabel(speedUnit)}
-      </span>
-      <span>
-        {missing ? (
-          t(lang, 'windNoData')
-        ) : (
-          <>
-            {t(lang, 'windModel')}
-            {grid && (
-              <>
-                {' · '}
-                <span dir="ltr" className="num text-[#c9d1d9]">
-                  {formatMvtTime(grid.time, { withDate: true })}
-                </span>
-              </>
-            )}
-            {` · ${model ? `${model} via ` : ''}Open-Meteo`}
-          </>
+      {/* Time runs left to right in both languages */}
+      <div dir="ltr" className="relative">
+        <input
+          type="range"
+          min={start}
+          max={end}
+          step={HOUR_MS}
+          value={value}
+          onChange={(e) => scrub(Number(e.target.value))}
+          aria-label={t(lang, 'windLayer')}
+          aria-valuetext={valueLabel}
+          className="block w-full cursor-pointer accent-[#f97316]"
+        />
+        {nowHour >= start && nowHour <= end && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-1 h-2 w-0.5 -translate-x-1/2 rounded-full bg-white"
+            style={{ left: `${pct(nowHour)}%` }}
+          />
         )}
-      </span>
+      </div>
+      <div dir="ltr" className="relative h-3.5 num text-[10px] text-[#7d8590]">
+        {days.map((d, i) => {
+          const at = pct(d);
+          // Labels too close to an end would spill off the bar
+          if (at < 4 || at > 96) return null;
+          return (
+            <span
+              key={d}
+              className={`absolute -translate-x-1/2 whitespace-nowrap ${i % 2 ? 'hidden sm:inline' : ''}`}
+              style={{ left: `${at}%` }}
+            >
+              {MVT_DAY.format(d)}
+            </span>
+          );
+        })}
+      </div>
     </div>
   );
 }
-
 function supportsWebGL2(): boolean {
   try {
     if (typeof window === 'undefined' || !('WebGL2RenderingContext' in window)) {
@@ -214,18 +310,19 @@ export const CycloneTrackMap = memo(function CycloneTrackMap({
 
   // Model winds for the selected moment (or now), from the hourly files built at deploy time
   const [windEnabled, setWindEnabled] = useState(readWindPref);
-  const winds = useMemo(
-    () => windEnabled && selectedTime === null && kaani && !kaani.stale
-      ? stationWinds(kaani.points)
-      : [],
-    [kaani, selectedTime, windEnabled],
-  );
   const [windIndex, setWindIndex] = useState<WindIndex | null>(null);
   const [windGrid, setWindGrid] = useState<WindGrid | null>(null);
   const windKey = windIndex ? frameKeyFor(windIndex, selectedTime ?? now) : null;
   // Atoll colours come from the same hourly wind frame, so they follow the selected moment
   const atollWinds = useMemo(() => (windKey && windGrid ? atollMaxWinds(windGrid) : {}), [windKey, windGrid]);
   const hasAtollWinds = Object.keys(atollWinds).length > 0;
+  // Live station readings for now; the model grid at each station for any other hour
+  const winds = useMemo(() => {
+    if (!windEnabled || !kaani) return [];
+    if (selectedTime === null) return kaani.stale ? [] : stationWinds(kaani.points);
+    return windKey && windGrid ? modelStationWinds(kaani.points, windGrid) : [];
+  }, [kaani, selectedTime, windEnabled, windKey, windGrid]);
+  const windStamp = selectedTime !== null ? windGrid?.time : kaani?.captured_at;
 
   useEffect(() => {
     if (useFallbackMap) return;
@@ -250,6 +347,13 @@ export const CycloneTrackMap = memo(function CycloneTrackMap({
     loadWindFrame(windIndex, windKey).then((grid) => {
       if (!cancelled && grid) setWindGrid(grid);
     });
+    // The hours either side are where the slider goes next, so they're already in hand (~12 KB each)
+    const at = windIndex.frames.indexOf(windKey);
+    for (let d = 1; d <= WIND_PREFETCH_HOURS; d++) {
+      for (const key of [windIndex.frames[at + d], windIndex.frames[at - d]]) {
+        if (key) loadWindFrame(windIndex, key);
+      }
+    }
     return () => {
       cancelled = true;
     };
@@ -400,8 +504,8 @@ export const CycloneTrackMap = memo(function CycloneTrackMap({
                   activeStationName={activeStation?.name ?? null}
                   selectedTime={selectedTime}
                   stationWinds={winds}
-                  wind={WIND_LAYER_ENABLED && windKey ? windGrid : null}
-                  windEnabled={WIND_LAYER_ENABLED && windEnabled}
+                  wind={windKey ? windGrid : null}
+                  windEnabled={windEnabled}
                   atollWinds={atollWinds}
                   onSelectDay={onSelectDay}
                   onSelectTime={onSelectTime}
@@ -412,13 +516,15 @@ export const CycloneTrackMap = memo(function CycloneTrackMap({
             </ErrorBoundary>
           )}
 
-          {WIND_LAYER_ENABLED && !useFallbackMap && windIndex && windEnabled && (
-            <WindLegend
-              grid={windGrid}
-              model={windIndex.model}
+          {!useFallbackMap && windIndex && (
+            <WindTimeline
+              index={windIndex}
+              time={selectedTime ?? now}
+              now={now}
               missing={!windKey}
-              speedUnit={speedUnit}
               lang={lang}
+              onChange={onSelectTime}
+              onNow={() => onSelectDay(mvtDayProgress(now).day)}
             />
           )}
 
@@ -443,17 +549,18 @@ export const CycloneTrackMap = memo(function CycloneTrackMap({
               {windEnabled && (
                 <span className="inline-flex flex-wrap items-center gap-1.5">
                   <Wind aria-hidden="true" className="h-3.5 w-3.5 text-cyan-200" />
-                  {selectedTime !== null ? t(lang, 'windCurrentOnly')
+                  {selectedTime !== null
+                    ? winds.length ? `${t(lang, 'windModel')} · ${t(lang, 'windFlowLegend')}` : t(lang, 'windCurrentOnly')
                     : kaani?.stale ? `${t(lang, 'stationWind')} · ${t(lang, 'staleSnapshot')}`
                     : !winds.length ? t(lang, 'windNoData') : t(lang, 'windFlowLegend')}
-                  {winds.length > 0 && kaani?.captured_at && (
-                    <span dir="ltr" className="num">· {formatMvtTime(kaani.captured_at, { withDate: true })} MVT</span>
+                  {winds.length > 0 && windStamp && (
+                    <span dir="ltr" className="num">· {formatMvtTime(windStamp, { withDate: true })} MVT</span>
                   )}
                 </span>
               )}
               {!useFallbackMap && hasAtollWinds && (
                 <span className="inline-flex flex-wrap items-center gap-2">
-                  <span>{t(lang, 'atollWind')}:</span>
+                  <span>{t(lang, windEnabled ? 'windLayer' : 'atollWind')}:</span>
                   {ATOLL_WIND_BANDS.map((band, i) => {
                     const next = ATOLL_WIND_BANDS[i + 1];
                     const fmt = (kmh: number) => formatSpeed(kmh / 1.609344, speedUnit, 0);

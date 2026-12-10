@@ -14,6 +14,15 @@ export const ATOLL_WIND_BANDS: { minKmh: number; color: string }[] = [
 ];
 export const ATOLL_CALM_COLOR = '#cbd5e1';
 
+/** Index into ATOLL_WIND_BANDS for a wind speed, or -1 below the first band */
+export function windBandIndex(kmh: number): number {
+  let band = -1;
+  for (let i = 0; i < ATOLL_WIND_BANDS.length; i++) {
+    if (kmh >= ATOLL_WIND_BANDS[i].minKmh) band = i;
+  }
+  return band;
+}
+
 type Ring = number[][];
 
 function inRing(lon: number, lat: number, ring: Ring): boolean {
