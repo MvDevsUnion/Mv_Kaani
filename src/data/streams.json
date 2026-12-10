@@ -193,6 +193,18 @@
       "hls_url": "https://hoandehdhoo.sarlink.net/hls/jetty_cam_05/stream.m3u8",
       "hls_cors": true,
       "source": { "name": "Hoandehdhoo Council", "url": "https://www.hoandedhdhoo.gov.mv/" }
+    },
+    {
+      "id": "milandhoo-live",
+      "name": "Milandhoo",
+      "name_dv": "މިލަންދޫ",
+      "atoll": "Sh",
+      "atoll_dv": "ށ",
+      "kind": "hls",
+      "low_data": false,
+      "hls_url": "https://kaani.milandhoo.net/hls/live.m3u8",
+      "hls_cors": true,
+      "source": { "name": "kaani.milandhoo.net", "url": "https://kaani.milandhoo.net/" }
     }
   ]
 }
