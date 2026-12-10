@@ -108,10 +108,10 @@ export default defineConfig({
           },
           {
             // Hand-curated hotlines served from public/; last copy offline
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.endsWith('/hotlines.json'),
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.endsWith('/contacts.json'),
             handler: 'NetworkFirst',
             options: {
-              cacheName: 'kaani-hotlines',
+              cacheName: 'kaani-contacts',
               networkTimeoutSeconds: 6,
               cacheableResponse: { statuses: [200] },
             },

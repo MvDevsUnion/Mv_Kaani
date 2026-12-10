@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { api } from './api/client';
 import { AlertsBanner } from './components/AlertsBanner';
-import { fetchHotlines } from './data/hotlines';
+import { fetchContacts } from './data/contacts';
 import { fetchSituationRooms, mergeTrackers } from './data/situationrooms';
 import { CycloneTrackMap } from './components/CycloneTrackMap';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -509,7 +509,7 @@ export default function App() {
     return () => controller.abort();
   }, []);
 
-  // Hotlines come from public/hotlines.json, fetched once. The API is only the backup, asked
+  // Hotlines come from public/contacts.json, fetched once. The API is only the backup, asked
   // when the file can't be read or has no usable entries; if both fail, the saved list stays
   useEffect(() => {
     const controller = new AbortController();
@@ -524,7 +524,7 @@ export default function App() {
 
     (async () => {
       try {
-        const fromFile = await fetchHotlines(signal);
+        const fromFile = await fetchContacts(signal);
         if (fromFile.length > 0) {
           keep(fromFile);
           return;
@@ -535,7 +535,7 @@ export default function App() {
       // StrictMode runs effects twice in dev and cancels the first run, which must not go on
       // to call the API
       if (signal.aborted) return;
-      console.warn('hotlines.json could not be used; loading hotlines from the API instead');
+      console.warn('contacts.json could not be used; loading hotlines from the API instead');
       try {
         const res = await api.getHotlines(signal);
         // An empty answer must not replace a good saved list

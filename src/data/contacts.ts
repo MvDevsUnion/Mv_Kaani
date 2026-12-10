@@ -1,9 +1,9 @@
 import type { Hotline } from '../types/api';
 import { stripJsonc } from './jsonc';
 
-// public/hotlines.json is hand-curated (JSONC: it has a // header). It is fetched at
+// public/contacts.json is hand-curated (JSONC: it has a // header). It is fetched at
 // runtime so a number can be corrected without a code change.
-const HOTLINES_URL = `${import.meta.env.BASE_URL}hotlines.json`;
+const CONTACTS_URL = `${import.meta.env.BASE_URL}contacts.json`;
 
 function toHotline(entry: unknown): { id: string | null; hotline: Hotline } | null {
   if (!entry || typeof entry !== 'object') return null;
@@ -15,7 +15,7 @@ function toHotline(entry: unknown): { id: string | null; hotline: Hotline } | nu
   const numbers = r.numbers.filter((n): n is string => typeof n === 'string' && /\d/.test(n));
   if (numbers.length === 0) return null;
   if (import.meta.env.DEV && numbers.length < r.numbers.length) {
-    console.warn('hotlines.json: dropping invalid numbers in', entry);
+    console.warn('contacts.json: dropping invalid numbers in', entry);
   }
 
   return {
@@ -27,9 +27,9 @@ function toHotline(entry: unknown): { id: string | null; hotline: Hotline } | nu
 }
 
 /** Load the hotline list; throws if the file can't be read or parsed. */
-export async function fetchHotlines(signal?: AbortSignal): Promise<Hotline[]> {
-  const res = await fetch(HOTLINES_URL, { signal, cache: 'no-cache' });
-  if (!res.ok) throw new Error(`hotlines.json: ${res.status}`);
+export async function fetchContacts(signal?: AbortSignal): Promise<Hotline[]> {
+  const res = await fetch(CONTACTS_URL, { signal, cache: 'no-cache' });
+  if (!res.ok) throw new Error(`contacts.json: ${res.status}`);
   const raw: unknown = JSON.parse(stripJsonc(await res.text()));
   if (!Array.isArray(raw)) return [];
 
@@ -38,7 +38,7 @@ export async function fetchHotlines(signal?: AbortSignal): Promise<Hotline[]> {
   raw.forEach((entry, index) => {
     const parsed = toHotline(entry);
     if (!parsed) {
-      if (import.meta.env.DEV) console.warn('hotlines.json: skipping invalid entry', entry);
+      if (import.meta.env.DEV) console.warn('contacts.json: skipping invalid entry', entry);
       return;
     }
     // Last entry wins if an id repeats; entries without an id are always kept
