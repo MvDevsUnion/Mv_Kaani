@@ -54,6 +54,12 @@ const NATIVE_HLS =
   typeof document !== 'undefined' &&
   document.createElement('video').canPlayType('application/vnd.apple.mpegurl') !== '';
 
+// Phones and tablets don't start every camera on their own, to save mobile data: each tile shows
+// its photo until tapped. Desktop keeps autoplaying muted
+const TAP_TO_PLAY =
+  typeof window !== 'undefined' &&
+  Boolean(window.matchMedia?.('(hover: none) and (pointer: coarse)').matches);
+
 function normalize(s: string | undefined): string {
   return (s ?? '')
     .normalize('NFD')
@@ -490,6 +496,43 @@ function LowDataUnsupported({ lang }: { lang: LangMode }) {
   );
 }
 
+// Before a phone reader taps a tile: its photo as in low data mode (or YouTube's thumbnail) under a
+// play button
+function TapToPlayPreview({
+  stream,
+  lang,
+  active,
+  onPlay,
+}: {
+  stream: LiveStream;
+  lang: LangMode;
+  active: boolean;
+  onPlay: () => void;
+}) {
+  return (
+    <>
+      {supportsLowData(stream) ? (
+        <HlsTile stream={stream} lang={lang} active={active} lowData />
+      ) : stream.kind === 'youtube' ? (
+        <img
+          src={`https://i.ytimg.com/vi/${stream.youtube_id}/hqdefault.jpg`}
+          alt=""
+          loading="lazy"
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      ) : null}
+      <button
+        type="button"
+        onClick={onPlay}
+        className="group absolute inset-0 flex items-center justify-center cursor-pointer"
+        aria-label={`${t(lang, 'playLive')}: ${stream.name}`}
+      >
+        <PlayPill lang={lang} />
+      </button>
+    </>
+  );
+}
+
 function LinkTile({ stream, lang }: { stream: LiveStream; lang: LangMode }) {
   return (
     <a
@@ -586,12 +629,15 @@ function StreamCard({
   lang,
   active,
   lowData,
+  tapToPlay = false,
   wallSize,
 }: {
   stream: LiveStream;
   lang: LangMode;
   active: boolean;
   lowData: boolean;
+  /** Show a play button instead of starting the stream on its own */
+  tapToPlay?: boolean;
   /** Set on the wall: a fixed-size tile with the caption over the picture */
   wallSize?: { w: number; h: number };
 }) {
@@ -599,6 +645,9 @@ function StreamCard({
   const wall = Boolean(wallSize);
   const name = displayName(stream, isDv);
   const label = stream.label ? pick(stream.label, stream.label_dv, isDv) : null;
+  // Once tapped, the tile behaves like on desktop for the rest of the visit
+  const [started, setStarted] = useState(false);
+  const waitForTap = tapToPlay && !started && !lowData && stream.kind !== 'link';
   return (
     <div
       className={
@@ -609,7 +658,14 @@ function StreamCard({
       style={wallSize ? { width: wallSize.w, height: wallSize.h } : undefined}
     >
       <div className={wall ? 'absolute inset-0 bg-black' : 'relative aspect-video bg-black'}>
-        {lowData && !supportsLowData(stream) ? (
+        {waitForTap ? (
+          <TapToPlayPreview
+            stream={stream}
+            lang={lang}
+            active={active}
+            onPlay={() => setStarted(true)}
+          />
+        ) : lowData && !supportsLowData(stream) ? (
           <LowDataUnsupported lang={lang} />
         ) : lowData && stream.kind !== 'hls' && stream.kind !== 'link' ? (
           <HlsTile stream={stream} lang={lang} active={active} lowData />
@@ -668,7 +724,7 @@ function StreamCard({
 
 export function LiveStreamsSection({ lang, islandName, atollCode }: LiveStreamsSectionProps) {
   const isDv = lang === 'dv';
-  // Streams autoplay muted and pause whenever the page is hidden or loses focus
+  // Streams autoplay muted (on phones, once tapped) and pause whenever the page is hidden or loses focus
   const active = usePageActive();
   const [lowData, setLowData] = useState(readLowData);
 
@@ -725,6 +781,7 @@ export function LiveStreamsSection({ lang, islandName, atollCode }: LiveStreamsS
             lang={lang}
             active={active}
             lowData={lowData}
+            tapToPlay={TAP_TO_PLAY}
           />
         ))}
       </div>

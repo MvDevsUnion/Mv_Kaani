@@ -1,4 +1,5 @@
 import type {
+  CreditsResponse,
   HealthResponse,
   HotlinesResponse,
   KaaniResponse,
@@ -9,6 +10,7 @@ import type {
   MetResponse,
   NewsItem,
   NewsResponse,
+  RequestsResponse,
   SimsResponse,
   SourcesResponse,
   TweetResponse,
@@ -110,4 +112,9 @@ export const api = {
     getJson<VolunteersResponse>('/v1/volunteer', undefined, signal),
   getSources: (signal?: AbortSignal) =>
     getJson<SourcesResponse>('/v1/sources', undefined, signal),
+  getCredits: (signal?: AbortSignal) =>
+    getJson<CreditsResponse>('/v1/credits', undefined, signal),
+  // islandhero.org sends no CORS headers, so its help requests come through the API
+  getRequests: (signal?: AbortSignal) =>
+    getJson<RequestsResponse>('/v1/requests', undefined, signal),
 };
