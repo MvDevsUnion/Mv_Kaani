@@ -134,6 +134,8 @@ export interface ReportsResponse {
 export interface Hotline {
   name: string;
   number: string;
+  // The heading the 115 pop-up shows it under; only contacts.json sets it, the API doesn't
+  group?: string;
 }
 
 export interface HotlinesResponse {
