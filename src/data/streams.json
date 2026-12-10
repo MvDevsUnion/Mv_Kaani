@@ -52,38 +52,6 @@
       }
     },
     {
-      "id": "kaani-hulhumale",
-      "name": "Hulhumalé",
-      "name_dv": "ހުޅުމާލެ",
-      "label": "Hulhumale Customer Service Center",
-      "label_dv": "ހުޅުމާލެ ކަސްޓަމަރ ސަރވިސް ސެންޓަރ",
-      "atoll": "K",
-      "atoll_dv": "ކ",
-      "kind": "hls",
-      "low_data": true,
-      "hls_url": "https://kaani.io/live/c7c283cbe058b_sd/index.m3u8",
-      "snapshot_url": "https://kaani.io/snap/c7c283cbe058b.jpg",
-      "source": { "name": "kaani.io by Dhiraagu" }
-    },
-    {
-      "id": "hulhumale-manhattan-grand",
-      "disabled": true,
-      "name": "Hulhumalé",
-      "name_dv": "ހުޅުމާލެ",
-      "label": "Manhattan Grand Hotel",
-      "label_dv": "މެންހެޓަން ގްރޭންޑް ހޮޓެލް",
-      "atoll": "K",
-      "atoll_dv": "ކ",
-      "kind": "youtube",
-      "low_data": true,
-      "youtube_id": "mDEs0snJ-Wg",
-      "source": {
-        "name": "Manhattan Grand Hotel",
-        "name_dv": "މެންހެޓަން ގްރޭންޑް ހޮޓެލް",
-        "url": "https://manhattangrandhotel.com/"
-      }
-    },
-    {
       "id": "kaani-male",
       "name": "Malé",
       "name_dv": "މާލެ",
@@ -138,6 +106,20 @@
       "hls_url": "https://kaani.io/live/c09580a7e124c_sd/index.m3u8",
       "snapshot_url": "https://kaani.io/snap/c09580a7e124c.jpg",
       "source": { "name": "kaani.io by Dhiraagu" }
+    },
+    {
+      "id": "kudahuvadhoo-beach-mart",
+      "name": "Kudahuvadhoo",
+      "name_dv": "ކުޑަހުވަދޫ",
+      "atoll": "Dh",
+      "atoll_dv": "ދ",
+      "kind": "youtube",
+      "low_data": true,
+      "youtube_id": "HloSs4BPxnk",
+      "source": {
+        "name": "Beach Mart Kudahuvadhoo",
+        "url": "https://www.youtube.com/@BeachMartKudahuvadhoo"
+      }
     },
     {
       "id": "sarlink-dharanboodhoo-jetty",
@@ -236,6 +218,21 @@
       "source": {
         "name": "Stormwatch",
         "url": "https://stormwatch.ahusan.dev/"
+      }
+    },
+    {
+      "id": "hulhumale-phase-2-north",
+      "name": "Hulhumalé",
+      "name_dv": "ހުޅުމާލެ",
+      "label": "Phase 2 North View",
+      "atoll": "K",
+      "atoll_dv": "ކ",
+      "kind": "youtube",
+      "low_data": true,
+      "youtube_id": "sgTbbukSg1E",
+      "source": {
+        "name": "Ahmed Nazim",
+        "url": "https://www.youtube.com/@AhmedNazim"
       }
     }
   ]
