@@ -168,12 +168,34 @@ html[dir='rtl'] .font-display {
   filter: drop-shadow(0 1px 1px #0a1019);
 }
 
+/* Long lists of cards: the browser skips style, layout and paint for the ones off screen, which
+   it otherwise redoes for every scrolled frame. `auto` keeps each card's real height once seen */
+.offscreen-skip {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 300px;
+}
+
+.station-wind-marker {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .station-wind-trails {
     animation: station-wind-flow 1s linear infinite;
+  }
+  .station-wind-trail-flow {
+    animation: station-wind-slide 1s linear infinite;
   }
 }
 
 @keyframes station-wind-flow {
   to { stroke-dashoffset: -9; }
+}
+
+/* SLIDE in StationWindMarkerGlyph */
+@keyframes station-wind-slide {
+  to { transform: translateY(-180px); }
 }

@@ -24,7 +24,7 @@ export function NewsCard({ item }: { item: NewsItem }) {
       href={item.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="group surface rounded-lg hover:border-[#343c4a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#89b4d9] transition overflow-hidden flex flex-col"
+      className="offscreen-skip group surface rounded-lg hover:border-[#343c4a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#89b4d9] transition overflow-hidden flex flex-col"
     >
       {item.image_url && (
         <div className="relative block aspect-[16/9] bg-[#0c1016] overflow-hidden">
@@ -157,7 +157,7 @@ export function TweetCard({
     <>
       <article
         onClick={openModal}
-        className={`surface rounded-lg p-3.5 space-y-2.5 cursor-pointer flex flex-col ${className}`}
+        className={`offscreen-skip surface rounded-lg p-3.5 space-y-2.5 cursor-pointer flex flex-col ${className}`}
       >
         <div className="flex shrink-0 items-center justify-between gap-2 text-[11px] text-[#7d8590]">
           <button
