@@ -27,7 +27,14 @@
       "url": "https://islandhero.org/hero",
       "description": "Community help requests and volunteer response platform.",
       "category": "community"
+    },
+    {
+      "id": "t12-sandbags",
+      "name": "Sandbags & Storm Damage (Malé, T12)",
+      "url": "https://kaanit12.pages.dev/",
+      "description": "Ask for sandbags for a house in Malé (Maafannu Dhekunu first), or report storm damage.",
+      "category": "community"
     }
   ],
-  "count": 4
+  "count": 5
 }
