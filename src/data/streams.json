@@ -205,6 +205,22 @@
       "hls_url": "https://kaani.milandhoo.net/hls/live.m3u8",
       "hls_cors": true,
       "source": { "name": "kaani.milandhoo.net", "url": "https://kaani.milandhoo.net/" }
+    },
+    {
+      "id": "himandhoo-beach",
+      "name": "Himandhoo",
+      "name_dv": "ހިމަންދޫ",
+      "label": "Beach",
+      "label_dv": "ބީޗް",
+      "atoll": "AA",
+      "atoll_dv": "އއ",
+      "kind": "youtube",
+      "low_data": true,
+      "youtube_id": "BvONDHmni0Q",
+      "source": {
+        "name": "Andrei Poltoratsky",
+        "url": "https://www.youtube.com/@abittertragicjoke"
+      }
     }
   ]
 }
