@@ -221,6 +221,21 @@
         "name": "Andrei Poltoratsky",
         "url": "https://www.youtube.com/@abittertragicjoke"
       }
+    },
+    {
+      "id": "hulhumale-phase-2",
+      "name": "Hulhumalé",
+      "name_dv": "ހުޅުމާލެ",
+      "label": "Phase 2",
+      "label_dv": "ފޭސް 2",
+      "atoll": "K",
+      "atoll_dv": "ކ",
+      "kind": "embed",
+      "embed_url": "https://stormwatch.ahusan.dev/hmale-phase-2-south/?muted=true&autoplay=true",
+      "source": {
+        "name": "Stormwatch",
+        "url": "https://stormwatch.ahusan.dev/"
+      }
     }
   ]
 }
