@@ -104,6 +104,34 @@ export interface VolunteersResponse {
   count: number;
 }
 
+export interface HelpRequest {
+  code: string;
+  text: string;
+  category?: string | null;
+  categoryBy?: string | null;
+  area?: string | null;
+  status?: string | null;
+  hero?: string | null;
+  createdAt?: number | null;
+  acceptedAt?: number | null;
+  doneAt?: number | null;
+  outcome?: string | null;
+  outcomeNote?: string | null;
+  alerted?: number | null;
+  [key: string]: unknown;
+}
+
+export interface RequestsResponse {
+  captured_at: string | null;
+  stale: boolean;
+  requests: HelpRequest[];
+  resolved: HelpRequest[];
+  helped: number;
+  closed: number;
+  count: number;
+  resolved_count: number;
+}
+
 export interface SourceStatus {
   source: string;
   source_name: string;

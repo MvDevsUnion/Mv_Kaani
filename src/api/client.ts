@@ -9,10 +9,10 @@ import type {
   MetResponse,
   NewsItem,
   NewsResponse,
+  RequestsResponse,
   SimsResponse,
   SourcesResponse,
   TweetResponse,
-  VolunteersResponse,
 } from '../types/api';
 
 const DEFAULT_PROD_API = 'https://toxiq.xyz/app/holhi-roalhi/api';
@@ -106,8 +106,8 @@ export const api = {
   getHotlines: (signal?: AbortSignal) =>
     getJson<HotlinesResponse>('/v1/hotlines', undefined, signal),
   getSims: (signal?: AbortSignal) => getJson<SimsResponse>('/v1/sims', undefined, signal),
-  getVolunteers: (signal?: AbortSignal) =>
-    getJson<VolunteersResponse>('/v1/volunteer', undefined, signal),
+  getRequests: (signal?: AbortSignal) =>
+    getJson<RequestsResponse>('/v1/requests', undefined, signal),
   getSources: (signal?: AbortSignal) =>
     getJson<SourcesResponse>('/v1/sources', undefined, signal),
 };

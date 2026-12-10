@@ -1,6 +1,17 @@
-import { useState } from 'react';
-import { ExternalLink, HeartHandshake, X } from 'lucide-react';
-import type { LangMode, VolunteerItem } from '../types/api';
+import { useRef, useState } from 'react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  ExternalLink,
+  HeartHandshake,
+  MapPin,
+  Tag,
+  UserCheck,
+  X,
+} from 'lucide-react';
+import type { HelpRequest, LangMode, VolunteerItem } from '../types/api';
+import { formatRelativeTime } from '../utils/format';
 import { t } from '../utils/i18n';
 
 // Remember that the user closed the banner so it stays hidden across visits
@@ -22,20 +33,112 @@ function writeDismissed() {
   }
 }
 
+function formatCategory(cat: string | null | undefined): string {
+  if (!cat) return '';
+  if (cat.toLowerCase() === 'ngo') return 'NGO';
+  return cat
+    .split('-')
+    .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ''))
+    .join(' ');
+}
+
+type RequestStatusKind =
+  | 'open'
+  | 'pending'
+  | 'accepted'
+  | 'done'
+  | 'cancelled'
+  | 'expired'
+  | 'other';
+
+function requestStatusKind(status: string | null | undefined): RequestStatusKind {
+  const s = (status ?? '').toLowerCase();
+  if (['open', 'available'].includes(s)) return 'open';
+  if (['pending', 'requested', 'new', 'unclaimed'].includes(s)) return 'pending';
+  if (['accepted', 'claimed', 'matched', 'assigned', 'in-progress', 'in progress'].includes(s)) {
+    return 'accepted';
+  }
+  if (['done', 'completed', 'fulfilled', 'closed'].includes(s)) return 'done';
+  if (['cancelled', 'canceled', 'rejected'].includes(s)) return 'cancelled';
+  if (['expired'].includes(s)) return 'expired';
+  return 'other';
+}
+
+function requestStatusStyle(status: string | null | undefined): string {
+  const base = 'inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-medium';
+  const kind = requestStatusKind(status);
+  if (kind === 'accepted') return `${base} border-[#3b82f6]/40 bg-[#3b82f6]/10 text-[#79c0ff]`;
+  if (kind === 'done') return `${base} border-emerald-500/40 bg-emerald-500/10 text-emerald-300`;
+  if (kind === 'pending' || kind === 'open') {
+    return `${base} border-[#d9a336]/40 bg-[#d9a336]/10 text-[#e3bd6f]`;
+  }
+  if (kind === 'cancelled' || kind === 'expired') {
+    return `${base} border-[#d94848]/35 bg-[#d94848]/10 text-[#e07a7a]`;
+  }
+  return `${base} border-[#2a313e] bg-[#13161b] text-[#8b949e]`;
+}
+
+function requestStatusLabel(status: string | null | undefined, lang: LangMode): string {
+  switch (requestStatusKind(status)) {
+    case 'open':
+      return t(lang, 'requestOpen');
+    case 'pending':
+      return t(lang, 'requestPending');
+    case 'accepted':
+      return t(lang, 'requestAccepted');
+    case 'done':
+      return t(lang, 'requestDone');
+    case 'cancelled':
+      return t(lang, 'requestCancelled');
+    case 'expired':
+      return t(lang, 'requestExpired');
+    default:
+      return status ? status[0].toUpperCase() + status.slice(1) : '—';
+  }
+}
+
+function relativeFromMs(ms: number | null | undefined): string {
+  if (typeof ms !== 'number' || !Number.isFinite(ms)) return '—';
+  return formatRelativeTime(new Date(ms).toISOString());
+}
+
 interface VolunteerBannerProps {
   volunteers: VolunteerItem[];
+  requests: HelpRequest[];
+  resolvedRequests: HelpRequest[];
   lang: LangMode;
   onViewAll: () => void;
 }
 
-export function VolunteerBanner({ volunteers, lang, onViewAll }: VolunteerBannerProps) {
+export function VolunteerBanner({
+  volunteers,
+  requests,
+  resolvedRequests,
+  lang,
+  onViewAll,
+}: VolunteerBannerProps) {
   const [dismissed, setDismissed] = useState(readDismissed);
+  const requestsRailRef = useRef<HTMLDivElement | null>(null);
 
-  if (!volunteers.length || dismissed) return null;
+  const showingResolved = requests.length === 0 && resolvedRequests.length > 0;
+  const cards = showingResolved ? resolvedRequests : requests;
+  const hasCards = cards.length > 0;
+
+  if ((!volunteers.length && !hasCards) || dismissed) return null;
 
   const dismiss = () => {
     setDismissed(true);
     writeDismissed();
+  };
+
+  // Swipe the request rail by one card (handles RTL scroll direction)
+  const scrollRequestsRail = (direction: -1 | 1) => {
+    const el = requestsRailRef.current;
+    if (!el) return;
+    const firstCard = el.firstElementChild as HTMLElement | null;
+    const amount = (firstCard?.offsetWidth ?? el.clientWidth) + 10;
+    const rtl = lang === 'dv';
+    el.scrollBy({ left: direction * (rtl ? -1 : 1) * amount, behavior: 'smooth' });
   };
 
   return (
@@ -49,7 +152,7 @@ export function VolunteerBanner({ volunteers, lang, onViewAll }: VolunteerBanner
           onViewAll();
         }
       }}
-      className="surface rounded-lg border-s-2 border-s-[#58a6ff] hover:border-[#343c4a] hover:border-s-[#58a6ff] transition cursor-pointer px-4 py-3.5 sm:px-5 space-y-2.5"
+      className="surface rounded-lg border-s-2 border-s-[#58a6ff] hover:border-[#343c4a] hover:border-s-[#58a6ff] transition cursor-pointer px-4 py-3.5 sm:px-5 space-y-3"
     >
       <div className="flex items-start gap-2.5 min-w-0">
         <HeartHandshake className="h-4 w-4 text-[#58a6ff] shrink-0 mt-0.5" />
@@ -73,23 +176,149 @@ export function VolunteerBanner({ volunteers, lang, onViewAll }: VolunteerBanner
         </button>
       </div>
 
-      {/* Quick direct registration links */}
-      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-        {volunteers.map((v) => (
-          <a
-            key={v.id}
-            href={v.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            dir="ltr"
+      {hasCards && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-baseline gap-1.5 min-w-0">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[#9aa4b2]">
+                {t(lang, showingResolved ? 'recentlyResolved' : 'helpRequests')}
+              </h3>
+              <span className="num text-[11px] text-[#7d8590]">{cards.length}</span>
+              {!showingResolved && resolvedRequests.length > 0 && (
+                <span className="text-[10px] text-[#6e7681]">
+                  · {resolvedRequests.length} {t(lang, 'resolved')}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  scrollRequestsRail(-1);
+                }}
+                aria-label={t(lang, 'previous')}
+                className="rounded border border-[#242933] bg-[#13161b] p-1.5 text-[#8b949e] hover:text-white transition cursor-pointer"
+              >
+                <ChevronLeft className="h-3.5 w-3.5 rtl:rotate-180" />
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  scrollRequestsRail(1);
+                }}
+                aria-label={t(lang, 'next')}
+                className="rounded border border-[#242933] bg-[#13161b] p-1.5 text-[#8b949e] hover:text-white transition cursor-pointer"
+              >
+                <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
+              </button>
+            </div>
+          </div>
+
+          {showingResolved && (
+            <p className="text-[11px] text-[#7d8590]">{t(lang, 'noOpenRequests')}</p>
+          )}
+
+          <div
+            ref={requestsRailRef}
             onClick={(e) => e.stopPropagation()}
-            className="inline-flex items-center gap-1.5 rounded border border-[#242933] bg-[#0f1217] px-2.5 py-1 text-[11px] font-sans font-medium text-[#c9d1d9] hover:border-[#4b5563] hover:text-white transition"
+            onKeyDown={(e) => e.stopPropagation()}
+            className="flex gap-2.5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1"
           >
-            <span>{v.name}</span>
-            <ExternalLink className="h-3 w-3 text-[#7d8590]" />
-          </a>
-        ))}
-      </div>
+            {cards.map((r) => {
+              const isDone = requestStatusKind(r.status) === 'done';
+              const eventMs = (isDone ? r.doneAt : r.acceptedAt) ?? r.createdAt;
+              return (
+                <a
+                  key={`${r.code}-${r.createdAt ?? ''}`}
+                  href={`https://islandhero.org/r/${encodeURIComponent(r.code)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="group w-[78vw] max-w-[300px] sm:max-w-[340px] shrink-0 snap-start rounded border border-[#242933] bg-[#0f1217] p-3 flex flex-col gap-2 min-w-0 hover:border-[#343c4a] hover:bg-[#13161b] transition"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1 min-w-0">
+                      <span dir="ltr" className="num text-[11px] font-medium text-[#7d8590]">
+                        {r.code}
+                      </span>
+                      <ExternalLink className="h-3 w-3 shrink-0 text-[#6e7681] group-hover:text-[#d0d7de] transition" />
+                    </span>
+                    <span className={requestStatusStyle(r.status)}>
+                      {requestStatusLabel(r.status, lang)}
+                    </span>
+                  </div>
+
+                  <p dir="auto" className="text-xs text-[#f1f3f5] leading-snug">
+                    {r.text}
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#8b949e]">
+                    {r.area && (
+                      <span className="inline-flex items-center gap-1 min-w-0">
+                        <MapPin className="h-3 w-3 shrink-0 text-[#6e7681]" />
+                        <span className="truncate">{r.area}</span>
+                      </span>
+                    )}
+                    {r.category && (
+                      <span className="inline-flex items-center gap-1 min-w-0">
+                        <Tag className="h-3 w-3 shrink-0 text-[#6e7681]" />
+                        <span className="truncate">{formatCategory(r.category)}</span>
+                      </span>
+                    )}
+                  </div>
+
+                  {r.outcomeNote && (
+                    <p className="text-[11px] text-[#8b949e] leading-relaxed">{r.outcomeNote}</p>
+                  )}
+
+                  <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#1f242e] pt-2 text-[11px] text-[#7d8590]">
+                    {r.hero ? (
+                      <span className="inline-flex items-center gap-1 min-w-0">
+                        <UserCheck className="h-3 w-3 shrink-0 text-[#58a6ff]" />
+                        <span className="truncate">
+                          {t(lang, 'acceptedBy')} {r.hero}
+                        </span>
+                      </span>
+                    ) : (
+                      <span />
+                    )}
+                    <span className="inline-flex items-center gap-1 shrink-0">
+                      <Clock className="h-3 w-3 text-[#6e7681]" />
+                      {relativeFromMs(eventMs)}
+                    </span>
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {volunteers.length > 0 && (
+        <div className="space-y-1.5 pt-0.5">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[#9aa4b2]">
+            {t(lang, 'volunteerRegistration')}
+          </h3>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {volunteers.map((v) => (
+              <a
+                key={v.id}
+                href={v.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                dir="ltr"
+                onClick={(e) => e.stopPropagation()}
+                className="inline-flex items-center gap-1.5 rounded border border-[#242933] bg-[#0f1217] px-2.5 py-1 text-[11px] font-sans font-medium text-[#c9d1d9] hover:border-[#4b5563] hover:text-white transition"
+              >
+                <span>{v.name}</span>
+                <ExternalLink className="h-3 w-3 text-[#7d8590]" />
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

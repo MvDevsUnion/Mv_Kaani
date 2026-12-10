@@ -15,6 +15,7 @@ import {
 import { api } from './api/client';
 import { AlertsBanner } from './components/AlertsBanner';
 import { fetchSituationRooms, mergeTrackers } from './data/situationrooms';
+import { fetchVolunteers } from './data/volunteers';
 import { CycloneTrackMap } from './components/CycloneTrackMap';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { HotlinesModal } from './components/HotlinesModal';
@@ -26,6 +27,7 @@ import { VolunteerBanner } from './components/VolunteerBanner';
 import { WeatherView } from './components/WeatherView';
 import type {
   HealthResponse,
+  HelpRequest,
   Hotline,
   KaaniResponse,
   LangMode,
@@ -94,6 +96,8 @@ interface CachedSnapshot {
   sims?: Sim[];
   situationRooms?: Sim[];
   volunteers?: VolunteerItem[];
+  requests?: HelpRequest[];
+  resolvedRequests?: HelpRequest[];
   sources?: SourceStatus[];
 }
 
@@ -181,6 +185,10 @@ export default function App() {
   );
   const [volunteers, setVolunteers] = useState<VolunteerItem[]>(
     initialSnapshot.volunteers ?? [],
+  );
+  const [requests, setRequests] = useState<HelpRequest[]>(initialSnapshot.requests ?? []);
+  const [resolvedRequests, setResolvedRequests] = useState<HelpRequest[]>(
+    initialSnapshot.resolvedRequests ?? [],
   );
   const [sources, setSources] = useState<SourceStatus[]>(initialSnapshot.sources ?? []);
   const [online, setOnline] = useState(() => navigator.onLine);
@@ -388,14 +396,14 @@ export default function App() {
         api.getTweets({ limit: 6 }),
         api.getHotlines(),
         api.getSims(),
-        api.getVolunteers(),
+        api.getRequests(),
         api.getSources(),
       ]);
 
       let successCount = 0;
       const errors: string[] = [];
 
-      const [rHealth, rKaani, rMet, rTweets, rHotlines, rSims, rVolunteers, rSources] = results;
+      const [rHealth, rKaani, rMet, rTweets, rHotlines, rSims, rRequests, rSources] = results;
 
       if (rHealth.status === 'fulfilled') {
         updateIfChanged('health', rHealth.value, setHealth);
@@ -427,8 +435,9 @@ export default function App() {
         successCount++;
       }
 
-      if (rVolunteers.status === 'fulfilled') {
-        updateIfChanged('volunteers', rVolunteers.value.volunteers, setVolunteers);
+      if (rRequests.status === 'fulfilled') {
+        updateIfChanged('requests', rRequests.value.requests, setRequests);
+        updateIfChanged('resolvedRequests', rRequests.value.resolved ?? [], setResolvedRequests);
         successCount++;
       }
 
@@ -448,7 +457,8 @@ export default function App() {
         if (rTweets.status === 'fulfilled') next.tweets = rTweets.value.items;
         if (rHotlines.status === 'fulfilled') next.hotlines = rHotlines.value.hotlines;
         if (rSims.status === 'fulfilled') next.sims = rSims.value.sims;
-        if (rVolunteers.status === 'fulfilled') next.volunteers = rVolunteers.value.volunteers;
+        if (rRequests.status === 'fulfilled') next.requests = rRequests.value.requests;
+        if (rRequests.status === 'fulfilled') next.resolvedRequests = rRequests.value.resolved ?? [];
         if (rSources.status === 'fulfilled') next.sources = rSources.value.sources;
         snapshotRef.current = next;
         writeSnapshot(next);
@@ -482,6 +492,23 @@ export default function App() {
       });
     return () => controller.abort();
   }, []);
+
+  // Volunteers come from the hand-curated public/volunteers.json file rather
+  // than the API. Fetch once; a failure keeps the cached snapshot list.
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchVolunteers(controller.signal)
+      .then((list) => {
+        updateIfChanged('volunteers', list, setVolunteers);
+        const next = { ...snapshotRef.current, volunteers: list };
+        snapshotRef.current = next;
+        writeSnapshot(next);
+      })
+      .catch(() => {
+        // optional directory; keep the cached list
+      });
+    return () => controller.abort();
+  }, [updateIfChanged]);
 
   // Track connectivity and pull fresh data as soon as the connection returns
   useEffect(() => {
@@ -708,6 +735,8 @@ export default function App() {
 
               <VolunteerBanner
                 volunteers={volunteers}
+                requests={requests}
+                resolvedRequests={resolvedRequests}
                 lang={lang}
                 onViewAll={() => goTo('services', 'volunteers-section')}
               />
