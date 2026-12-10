@@ -34,6 +34,7 @@ The cameras in the Weather section come from [`src/data/streams.json`](src/data/
   "embed_url": "https://rtsp.me/embed/…/", // kind=embed: a player page that allows being shown in a frame
   "low_data": true,             // show a photo every 5s in low data mode (snapshot_url, or YouTube's / Twitch's live thumbnail)
   "snapshot_url": "https://…/x.jpg",   // kind=hls: still image, refreshed every 10s where live HLS can't play
+  "disabled": true,             // optional, keeps the entry here but hides it on the site
   "source": { "name": "Credit shown on the tile", "name_dv": "…", "url": "https://optional-link" } // name required; name_dv and url optional
 }
 ```

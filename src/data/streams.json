@@ -67,6 +67,7 @@
     },
     {
       "id": "hulhumale-manhattan-grand",
+      "disabled": true,
       "name": "Hulhumalé",
       "name_dv": "ހުޅުމާލެ",
       "label": "Manhattan Grand Hotel",

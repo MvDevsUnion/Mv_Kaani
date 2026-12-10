@@ -26,6 +26,8 @@ export interface LiveStream {
   snapshot_url?: string;
   /** Can show a still photo every few seconds instead of video */
   low_data?: boolean;
+  /** Keeps the entry in streams.json but leaves it off the site, e.g. while a feed is down */
+  disabled?: boolean;
   /** Credit shown on the tile; the name is only linked when a url is given */
   source: { name: string; name_dv?: string; url?: string };
 }
@@ -69,8 +71,9 @@ function isValid(s: LiveStream): boolean {
   return s.kind === 'link' && Boolean(s.source.url);
 }
 
-// A malformed entry is skipped rather than breaking the whole Weather tab
+// A malformed entry is skipped rather than breaking the whole Weather tab; disabled ones are skipped quietly
 export const LIVE_STREAMS: LiveStream[] = (raw.streams as LiveStream[]).filter((s) => {
+  if (s.disabled) return false;
   const ok = isValid(s);
   if (!ok && import.meta.env.DEV) console.warn('streams.json: skipping invalid entry', s);
   return ok;
