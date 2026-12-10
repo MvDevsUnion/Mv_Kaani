@@ -86,6 +86,7 @@ export function HotlinesModal({ open, onClose, hotlines, lang }: HotlinesModalPr
                     <a
                       key={num}
                       href={`tel:${num}`}
+                      aria-label={`${t(lang, 'dial')} ${h.name} ${num}`}
                       className="inline-flex items-center gap-1.5 rounded border border-[#2a313e] bg-[#0f1217] px-3 py-1.5 text-xs font-medium text-[#d0d7de] hover:bg-[#171b22] hover:text-white transition"
                     >
                       <Phone className="h-3 w-3" />

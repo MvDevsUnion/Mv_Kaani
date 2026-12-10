@@ -85,18 +85,22 @@ export function ResourcesStatusView({
                       </span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     {dialableNumbers(h.number).map((num, _, all) => (
                       <a
                         key={num}
                         href={`tel:${num}`}
+                        aria-label={`${t(lang, 'call')} ${h.name} ${num}`}
                         className="flex-1 inline-flex items-center justify-center gap-1.5 rounded bg-[#d94848]/20 border border-[#d94848]/40 px-2.5 py-1.5 text-xs font-medium text-[#f5b5b5] hover:bg-[#d94848]/30 transition"
                       >
-                        <Phone className="h-3 w-3" /> {t(lang, 'call')}
-                        {all.length > 1 && (
+                        <Phone className="h-3 w-3" />
+                        {/* Several numbers: show each one instead of the word, so the card stays narrow */}
+                        {all.length > 1 ? (
                           <span dir="ltr" className="num">
                             {num}
                           </span>
+                        ) : (
+                          t(lang, 'call')
                         )}
                       </a>
                     ))}
@@ -138,7 +142,7 @@ export function ResourcesStatusView({
                       <a
                         key={num}
                         href={`tel:${num}`}
-                        aria-label={`${t(lang, 'call')} ${num}`}
+                        aria-label={`${t(lang, 'call')} ${h.name} ${num}`}
                         className="inline-flex items-center gap-1 rounded border border-[#2a313e] bg-[#13161b] px-2.5 py-1.5 text-xs text-[#d0d7de] hover:border-[#4b5563] hover:text-white transition"
                       >
                         <Phone className="h-3 w-3" />
