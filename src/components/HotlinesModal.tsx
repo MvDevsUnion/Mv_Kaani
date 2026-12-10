@@ -1,6 +1,6 @@
 import { Phone, X } from 'lucide-react';
 import type { Hotline, LangMode } from '../types/api';
-import { dialableNumbers } from '../utils/format';
+import { dialableNumbers, keepNumbersWhole } from '../utils/format';
 import { t } from '../utils/i18n';
 
 interface HotlinesModalProps {
@@ -52,7 +52,7 @@ export function HotlinesModal({ open, onClose, hotlines, lang }: HotlinesModalPr
                 </div>
                 <div className="text-base font-semibold text-[#f1f3f5]">
                   <span dir="ltr" className="num">
-                    {h.number}
+                    {keepNumbersWhole(h.number)}
                   </span>
                 </div>
               </div>

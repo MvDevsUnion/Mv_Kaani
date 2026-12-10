@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Check, Copy, ExternalLink, HeartHandshake, Phone, Send } from 'lucide-react';
 import type { Hotline, LangMode, Sim, SourceStatus, VolunteerItem } from '../types/api';
-import { dialableNumbers, formatRelativeTime } from '../utils/format';
+import { dialableNumbers, formatRelativeTime, keepNumbersWhole } from '../utils/format';
 import { t } from '../utils/i18n';
 
 interface ResourcesStatusViewProps {
@@ -81,7 +81,7 @@ export function ResourcesStatusView({
                     <div className="text-xs text-[#d0d7de] font-sans">{h.name}</div>
                     <div className="text-2xl font-semibold text-white mt-0.5">
                       <span dir="ltr" className="num">
-                        {h.number}
+                        {keepNumbersWhole(h.number)}
                       </span>
                     </div>
                   </div>
@@ -133,7 +133,7 @@ export function ResourcesStatusView({
                     <div className="text-xs text-[#c9d1d9] font-sans">{h.name}</div>
                     <div className="text-sm font-semibold text-[#f1f3f5]">
                       <span dir="ltr" className="num">
-                        {h.number}
+                        {keepNumbersWhole(h.number)}
                       </span>
                     </div>
                   </div>

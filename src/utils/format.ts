@@ -130,6 +130,14 @@ export function dialableNumbers(text: string): string[] {
   return [...new Set(numbers)];
 }
 
+/**
+ * Keeps each phone number on one line when hotline text wraps: "334 5500 or 334 1953" may break
+ * around "or", never inside "334 5500". Only for display; dial and copy the original text.
+ */
+export function keepNumbersWhole(text: string): string {
+  return text.replace(/(\d) (?=\d)/g, '$1 ');
+}
+
 export function formatCompactNumber(n: number | null | undefined): string {
   if (n === null || n === undefined) return '0';
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
