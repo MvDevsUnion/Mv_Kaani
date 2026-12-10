@@ -1,13 +1,9 @@
 import type { Sim } from '../types/api';
+import { stripJsonc } from './jsonc';
 
 // public/situationrooms.json is hand-curated (JSONC: it has a // header). It is
 // fetched at runtime so the directory can be updated without a code change.
 const SITUATION_ROOMS_URL = `${import.meta.env.BASE_URL}situationrooms.json`;
-
-// Strip // comments that sit outside strings, so URLs like https:// survive.
-function stripJsonc(text: string): string {
-  return text.replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*/g, (_, str: string | undefined) => str ?? '');
-}
 
 function urlKey(url: string): string {
   return url.trim().toLowerCase().replace(/\/+$/, '');
