@@ -121,10 +121,13 @@ export function formatNumber(n: number | null | undefined, decimals = 1): string
  * tel: link, because phones read them as keypad digits ("100or1417" dials 100671417).
  */
 export function dialableNumbers(text: string): string[] {
-  return text
-    .split(/\s+or\s+|[/,;]/i)
+  const numbers = text
+    // Anything that can't be part of a phone number separates two numbers ("or", "&", "ނުވަތަ"),
+    // and so does a dash with spaces around it; "333-3456" stays one number
+    .split(/\s+-\s+|[^\d\s+().-]+/)
     .map((part) => part.replace(/[^\d+]/g, ''))
     .filter(Boolean);
+  return [...new Set(numbers)];
 }
 
 export function formatCompactNumber(n: number | null | undefined): string {
