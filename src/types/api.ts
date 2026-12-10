@@ -68,6 +68,69 @@ export interface TweetResponse {
   next_cursor: string | null;
 }
 
+export interface ReportItem {
+  id: number;
+  status: string;
+  source: string;
+  photos: string[];
+  videos: string[];
+  lat: number | null;
+  lng: number | null;
+  location_source: string | null;
+  location_accuracy_m: number | null;
+  island_slug: string | null;
+  atoll: string | null;
+  place_note: string | null;
+  camera_bearing: number | null;
+  taken_at: string | null;
+  taken_source: string | null;
+  created_at: string | null;
+  category: string | null;
+  other_categories: string[];
+  flood_type: string | null;
+  water_ref: string | null;
+  water_trend: string | null;
+  description: string | null;
+  severity: string | null;
+  asset_type: string | null;
+  damage_grade: string | null;
+  wind_level: string | number | null;
+  rain_intensity: string | null;
+  wind_seen: string | boolean | null;
+  sea_state: string | null;
+  depth_cm: number | null;
+  depth_uncertainty_cm: number | null;
+  depth_ref_object: string | null;
+  is_hwm: boolean | null;
+  overtopping: boolean | null;
+  tree_fall_bearing: number | null;
+  hazard_code: string | null;
+  ld_sector: string | null;
+  nel_category: string | null;
+  verification: string | null;
+  duplicate_of: number | null;
+  reviewed_at: string | null;
+  source_url: string | null;
+  platform: string | null;
+  post_author: string | null;
+  post_text: string | null;
+  archive_url: string | null;
+  ref: string | null;
+  island_name: string | null;
+  atoll_name: string | null;
+  credit: string | null;
+  reviewed_by_name: string | null;
+  [key: string]: unknown;
+}
+
+export interface ReportsResponse {
+  captured_at: string | null;
+  stale: boolean;
+  reports: ReportItem[];
+  pending: number;
+  count: number;
+}
+
 export interface Hotline {
   name: string;
   number: string;

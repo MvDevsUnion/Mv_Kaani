@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -8,30 +8,10 @@ import {
   MapPin,
   Tag,
   UserCheck,
-  X,
 } from 'lucide-react';
 import type { HelpRequest, LangMode, VolunteerItem } from '../types/api';
 import { formatRelativeTime } from '../utils/format';
 import { t } from '../utils/i18n';
-
-// Remember that the user closed the banner so it stays hidden across visits
-const DISMISS_KEY = 'mv-kaani-volunteer-banner-dismissed';
-
-function readDismissed(): boolean {
-  try {
-    return localStorage.getItem(DISMISS_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function writeDismissed() {
-  try {
-    localStorage.setItem(DISMISS_KEY, '1');
-  } catch {
-    // ignore quota / private-mode storage failures
-  }
-}
 
 function formatCategory(cat: string | null | undefined): string {
   if (!cat) return '';
@@ -117,19 +97,13 @@ export function VolunteerBanner({
   lang,
   onViewAll,
 }: VolunteerBannerProps) {
-  const [dismissed, setDismissed] = useState(readDismissed);
   const requestsRailRef = useRef<HTMLDivElement | null>(null);
 
   const showingResolved = requests.length === 0 && resolvedRequests.length > 0;
   const cards = showingResolved ? resolvedRequests : requests;
   const hasCards = cards.length > 0;
 
-  if ((!volunteers.length && !hasCards) || dismissed) return null;
-
-  const dismiss = () => {
-    setDismissed(true);
-    writeDismissed();
-  };
+  if (!volunteers.length && !hasCards) return null;
 
   // Swipe the request rail by one card (handles RTL scroll direction)
   const scrollRequestsRail = (direction: -1 | 1) => {
@@ -162,18 +136,6 @@ export function VolunteerBanner({
           </h2>
           <p className="text-xs text-[#9aa4b2]">{t(lang, 'volunteerBannerBody')}</p>
         </div>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            dismiss();
-          }}
-          onKeyDown={(e) => e.stopPropagation()}
-          aria-label="Dismiss"
-          className="ms-auto -me-1 -mt-1 shrink-0 rounded p-1 text-[#7d8590] hover:bg-[#1b2029] hover:text-white transition cursor-pointer"
-        >
-          <X className="h-4 w-4" />
-        </button>
       </div>
 
       {hasCards && (
@@ -293,6 +255,22 @@ export function VolunteerBanner({
               );
             })}
           </div>
+
+          <p className="text-[11px] text-[#7d8590]">
+            {t(lang, 'poweredBy')}{' '}
+            <a
+              href="https://islandhero.org/"
+              target="_blank"
+              rel="noopener noreferrer"
+              dir="ltr"
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => e.stopPropagation()}
+              className="inline-flex items-center gap-1 text-[#89b4d9] hover:text-white transition"
+            >
+              islandhero.org
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          </p>
         </div>
       )}
 

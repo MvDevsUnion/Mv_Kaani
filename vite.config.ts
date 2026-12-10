@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-const API_TARGET = 'https://toxiq.xyz/app/holhi-roalhi/api';
+const API_TARGET = 'https://api-kaani.aslu.fyi';
 
 export default defineConfig({
   base: './',
@@ -74,7 +74,7 @@ export default defineConfig({
           {
             // API (direct upstream in prod, /api proxy on localhost): fresh when online, cached offline
             urlPattern: ({ url }) =>
-              (url.origin === 'https://toxiq.xyz' || url.pathname.startsWith('/api/')) &&
+              (url.origin === 'https://api-kaani.aslu.fyi' || url.pathname.startsWith('/api/')) &&
               /\/(v1\/|health$)/.test(url.pathname),
             handler: 'NetworkFirst',
             options: {

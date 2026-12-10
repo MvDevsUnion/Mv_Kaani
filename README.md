@@ -1,6 +1,6 @@
 # MV Kaani — Cyclone Kaani Status & Maldives Newswire
 
-Mobile-first frontend for the **Cyclone Newswire API** (`https://toxiq.xyz/app/holhi-roalhi/api/docs`), built with Vite, React, TypeScript, Tailwind CSS, IBM Plex Sans (tabular numerals), and self-hosted **Faruma** for Dhivehi.
+Mobile-first frontend for the **Cyclone Newswire API** (`https://api-kaani.aslu.fyi/docs`), built with Vite, React, TypeScript, Tailwind CSS, IBM Plex Sans (tabular numerals), and self-hosted **Faruma** for Dhivehi.
 
 Production URL: `https://mvdevsunion.github.io/Mv_Kaani/`
 
@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`. Both `npm run dev` and `npm run preview` automatically proxy `/api/*` to `https://toxiq.xyz/app/holhi-roalhi/api/*`.
+Open `http://localhost:5173`. Both `npm run dev` and `npm run preview` automatically proxy `/api/*` to `https://api-kaani.aslu.fyi/*`.
 
 ## Live camera streams
 

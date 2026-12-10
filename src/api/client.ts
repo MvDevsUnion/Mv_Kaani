@@ -10,13 +10,14 @@ import type {
   MetResponse,
   NewsItem,
   NewsResponse,
+  ReportsResponse,
   RequestsResponse,
   SimsResponse,
   SourcesResponse,
   TweetResponse,
 } from '../types/api';
 
-const DEFAULT_PROD_API = 'https://toxiq.xyz/app/holhi-roalhi/api';
+const DEFAULT_PROD_API = 'https://api-kaani.aslu.fyi';
 
 const isLocalhost =
   typeof window !== 'undefined' &&
@@ -28,7 +29,7 @@ export const API_BASE =
   (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, '') ||
   (import.meta.env.DEV || isLocalhost ? '/api' : DEFAULT_PROD_API);
 
-export const UPSTREAM_DOCS_URL = 'https://toxiq.xyz/app/holhi-roalhi/api/docs';
+export const UPSTREAM_DOCS_URL = 'https://api-kaani.aslu.fyi/docs';
 
 async function getJson<T>(
   path: string,
@@ -107,6 +108,8 @@ export const api = {
   getHotlines: (signal?: AbortSignal) =>
     getJson<HotlinesResponse>('/v1/hotlines', undefined, signal),
   getSims: (signal?: AbortSignal) => getJson<SimsResponse>('/v1/sims', undefined, signal),
+  getReports: (signal?: AbortSignal) =>
+    getJson<ReportsResponse>('/v1/reports', undefined, signal),
   getRequests: (signal?: AbortSignal) =>
     getJson<RequestsResponse>('/v1/requests', undefined, signal),
   getSources: (signal?: AbortSignal) =>

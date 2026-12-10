@@ -22,6 +22,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { HotlinesModal } from './components/HotlinesModal';
 import { NewswireView, TweetCard } from './components/NewswireView';
 import { PwaUpdater } from './components/PwaUpdater';
+import { ReportsRail } from './components/ReportsRail';
 import { ResourcesStatusView } from './components/ResourcesStatusView';
 import { SeverityTimeline } from './components/SeverityTimeline';
 import { VolunteerBanner } from './components/VolunteerBanner';
@@ -34,6 +35,7 @@ import type {
   KaaniResponse,
   LangMode,
   MetResponse,
+  ReportItem,
   RequestsResponse,
   Sim,
   SourceStatus,
@@ -90,11 +92,18 @@ function scrollToElement(id: string, behavior: ScrollBehavior) {
 // Last good API snapshot, so the app paints instantly and still works with no connection
 const SNAPSHOT_KEY = 'mv-kaani-snapshot-v1';
 
+// The reports endpoint returns the full approved archive; the overview rail only needs the newest
+const REPORT_RAIL_LIMIT = 12;
+
+// Hidden for now; flip this back on to show the severity timeline again
+const SHOW_SEVERITY_TIMELINE = false;
+
 interface CachedSnapshot {
   health?: HealthResponse;
   kaani?: KaaniResponse;
   met?: MetResponse;
   tweets?: TweetItem[];
+  reports?: ReportItem[];
   hotlines?: Hotline[];
   sims?: Sim[];
   situationRooms?: Sim[];
@@ -193,6 +202,7 @@ export default function App() {
   const [kaani, setKaani] = useState<KaaniResponse | null>(initialSnapshot.kaani ?? null);
   const [met, setMet] = useState<MetResponse | null>(initialSnapshot.met ?? null);
   const [latestTweets, setLatestTweets] = useState<TweetItem[]>(initialSnapshot.tweets ?? []);
+  const [reports, setReports] = useState<ReportItem[]>(initialSnapshot.reports ?? []);
   const [hotlines, setHotlines] = useState<Hotline[]>(initialSnapshot.hotlines ?? []);
   const [sims, setSims] = useState<Sim[]>(initialSnapshot.sims ?? []);
   const [situationRooms, setSituationRooms] = useState<Sim[]>(
@@ -456,6 +466,13 @@ export default function App() {
           (r) => r.items,
           setLatestTweets,
           true,
+        ),
+        refresh(
+          'reports',
+          REQUESTS_REFRESH_MS,
+          api.getReports,
+          (r) => r.reports.slice(0, REPORT_RAIL_LIMIT),
+          setReports,
         ),
         refresh(
           'helpRequests',
@@ -870,6 +887,8 @@ export default function App() {
                 </div>
               </section>
 
+              <ReportsRail reports={reports} lang={lang} onOpenImage={openLightbox} />
+
               <ErrorBoundary fallbackTitle="Map temporarily unavailable">
                 <CycloneTrackMap
                   kaani={kaani}
@@ -886,14 +905,16 @@ export default function App() {
                 />
               </ErrorBoundary>
 
-              <SeverityTimeline
-                storm={kaani?.storm ?? null}
-                lang={lang}
-                speedUnit={speedUnit}
-                selectedDay={activeDay}
-                todayDay={todayDay}
-                onSelectDay={selectDay}
-              />
+              {SHOW_SEVERITY_TIMELINE && (
+                <SeverityTimeline
+                  storm={kaani?.storm ?? null}
+                  lang={lang}
+                  speedUnit={speedUnit}
+                  selectedDay={activeDay}
+                  todayDay={todayDay}
+                  onSelectDay={selectDay}
+                />
+              )}
             </div>
 
             <section id="weather" data-section="weather" className="space-y-4 scroll-mt-16">
