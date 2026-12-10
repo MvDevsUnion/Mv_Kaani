@@ -139,6 +139,20 @@
       "source": { "name": "kaani.io by Dhiraagu" }
     },
     {
+      "id": "sarlink-dharanboodhoo-jetty",
+      "name": "Dharanboodhoo",
+      "name_dv": "ދަރަނބޫދޫ",
+      "label": "Dharanboodhoo Jetty",
+      "label_dv": "ދަރަނބޫދޫ ޖެޓީ",
+      "atoll": "F",
+      "atoll_dv": "ފ",
+      "kind": "hls",
+      "low_data": false,
+      "hls_url": "https://jettycam.sarlink.net/hls/stream.m3u8",
+      "hls_cors": true,
+      "source": { "name": "SAR Link" }
+    },
+    {
       "id": "sarlink-hoandedhdhoo-jetty-03",
       "name": "Hoandedhdhoo",
       "name_dv": "ހޯނޑެއްދޫ",
