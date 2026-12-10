@@ -151,48 +151,6 @@
       "hls_url": "https://jettycam.sarlink.net/hls/stream.m3u8",
       "hls_cors": true,
       "source": { "name": "SAR Link" }
-    },
-    {
-      "id": "sarlink-hoandedhdhoo-jetty-03",
-      "name": "Hoandedhdhoo",
-      "name_dv": "ހޯނޑެއްދޫ",
-      "label": "Jetty Cam 03",
-      "label_dv": "ޖެޓީ ކެމެރާ 03",
-      "atoll": "GDh",
-      "atoll_dv": "ގދ",
-      "kind": "hls",
-      "low_data": false,
-      "hls_url": "https://hoandehdhoo.sarlink.net/hls/jetty_cam_03/stream.m3u8",
-      "hls_cors": true,
-      "source": { "name": "Hoandehdhoo Council", "url": "https://www.hoandedhdhoo.gov.mv/" }
-    },
-    {
-      "id": "sarlink-hoandedhdhoo-jetty-04",
-      "name": "Hoandedhdhoo",
-      "name_dv": "ހޯނޑެއްދޫ",
-      "label": "Jetty Cam 04",
-      "label_dv": "ޖެޓީ ކެމެރާ 04",
-      "atoll": "GDh",
-      "atoll_dv": "ގދ",
-      "kind": "hls",
-      "low_data": false,
-      "hls_url": "https://hoandehdhoo.sarlink.net/hls/jetty_cam_04/stream.m3u8",
-      "hls_cors": true,
-      "source": { "name": "Hoandehdhoo Council", "url": "https://www.hoandedhdhoo.gov.mv/" }
-    },
-    {
-      "id": "sarlink-hoandedhdhoo-jetty-05",
-      "name": "Hoandedhdhoo",
-      "name_dv": "ހޯނޑެއްދޫ",
-      "label": "Jetty Cam 05",
-      "label_dv": "ޖެޓީ ކެމެރާ 05",
-      "atoll": "GDh",
-      "atoll_dv": "ގދ",
-      "kind": "hls",
-      "low_data": false,
-      "hls_url": "https://hoandehdhoo.sarlink.net/hls/jetty_cam_05/stream.m3u8",
-      "hls_cors": true,
-      "source": { "name": "Hoandehdhoo Council", "url": "https://www.hoandedhdhoo.gov.mv/" }
     }
   ]
 }
