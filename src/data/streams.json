@@ -80,6 +80,18 @@
       "source": { "name": "kaani.io by Dhiraagu" }
     },
     {
+      "id": "kaani-kulhudhuffushi",
+      "name": "Kulhudhuffushi",
+      "name_dv": "ކުޅުދުއްފުށި",
+      "atoll": "HDh",
+      "atoll_dv": "ހދ",
+      "kind": "hls",
+      "low_data": true,
+      "hls_url": "https://kaani.io/live/c959e581100ec_sd/index.m3u8",
+      "snapshot_url": "https://kaani.io/snap/c959e581100ec.jpg",
+      "source": { "name": "kaani.io by Dhiraagu" }
+    },
+    {
       "id": "kaani-laamu",
       "name": "Gan",
       "name_dv": "ގަން",
@@ -122,6 +134,34 @@
       }
     },
     {
+      "id": "stormwatch-kudahuvadhoo",
+      "name": "Kudahuvadhoo",
+      "name_dv": "ކުޑަހުވަދޫ",
+      "atoll": "Dh",
+      "atoll_dv": "ދ",
+      "kind": "hls",
+      "low_data": false,
+      "disabled": true,
+      "hls_url": "https://stormwatch.ahusan.dev/kudahuvadhoo/index.m3u8",
+      "hls_cors": true,
+      "source": { "name": "Kudahuvadhoo Council", "url": "https://kudahuvadhoo.gov.mv/" }
+    },
+    {
+      "id": "saalhanga-dhaalu",
+      "name": "Kudahuvadhoo",
+      "name_dv": "ކުޑަހުވަދޫ",
+      "atoll": "Dh",
+      "atoll_dv": "ދ",
+      "kind": "youtube",
+      "low_data": false,
+      "disabled": true,
+      "youtube_id": "6mVdXd_LPps",
+      "source": {
+        "name": "Saalhanga Media",
+        "url": "https://www.youtube.com/user/Saalhaga"
+      }
+    },
+    {
       "id": "sarlink-dharanboodhoo-jetty",
       "name": "Dharanboodhoo",
       "name_dv": "ދަރަނބޫދޫ",
@@ -147,7 +187,7 @@
       "low_data": false,
       "hls_url": "https://hoandehdhoo.sarlink.net/hls/jetty_cam_03/stream.m3u8",
       "hls_cors": true,
-      "source": { "name": "Hoandehdhoo Council", "url": "https://www.hoandedhdhoo.gov.mv/" }
+      "source": { "name": "Hoandehdhoo Council", "name_dv": "ހޯންޑެއްދޫ ކައުންސިލް", "url": "https://www.hoandedhdhoo.gov.mv/" }
     },
     {
       "id": "sarlink-hoandedhdhoo-jetty-04",
@@ -161,7 +201,7 @@
       "low_data": false,
       "hls_url": "https://hoandehdhoo.sarlink.net/hls/jetty_cam_04/stream.m3u8",
       "hls_cors": true,
-      "source": { "name": "Hoandehdhoo Council", "url": "https://www.hoandedhdhoo.gov.mv/" }
+      "source": { "name": "Hoandehdhoo Council", "name_dv": "ހޯންޑެއްދޫ ކައުންސިލް", "url": "https://www.hoandedhdhoo.gov.mv/" }
     },
     {
       "id": "sarlink-hoandedhdhoo-jetty-05",
@@ -175,7 +215,7 @@
       "low_data": false,
       "hls_url": "https://hoandehdhoo.sarlink.net/hls/jetty_cam_05/stream.m3u8",
       "hls_cors": true,
-      "source": { "name": "Hoandehdhoo Council", "url": "https://www.hoandedhdhoo.gov.mv/" }
+      "source": { "name": "Hoandehdhoo Council", "name_dv": "ހޯންޑެއްދޫ ކައުންސިލް", "url": "https://www.hoandedhdhoo.gov.mv/" }
     },
     {
       "id": "milandhoo-live",
@@ -199,6 +239,7 @@
       "atoll_dv": "އއ",
       "kind": "youtube",
       "low_data": true,
+      "disabled": true,
       "youtube_id": "BvONDHmni0Q",
       "source": {
         "name": "Andrei Poltoratsky",
