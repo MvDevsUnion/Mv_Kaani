@@ -4,7 +4,9 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  MessageCircle,
   Search,
+  Send,
   X,
 } from 'lucide-react';
 import { api } from '../api/client';
@@ -157,7 +159,7 @@ export function TweetCard({
     <>
       <article
         onClick={openModal}
-        className={`offscreen-skip surface rounded-lg p-3.5 space-y-2.5 cursor-pointer flex flex-col ${className}`}
+        className={`offscreen-skip surface rounded-lg p-3.5 space-y-1.5 cursor-pointer flex flex-col ${className}`}
       >
         <div className="flex shrink-0 items-center justify-between gap-2 text-[11px] text-[#7d8590]">
           <button
@@ -168,7 +170,7 @@ export function TweetCard({
             }}
             aria-haspopup="dialog"
             aria-expanded={expanded}
-            className="min-w-0 truncate text-left font-medium text-[#c9d1d9] font-sans hover:text-white transition cursor-pointer"
+            className="min-w-0 truncate text-left font-bold text-[#c9d1d9] font-sans hover:text-white transition cursor-pointer"
           >
             {accountName}
           </button>
@@ -397,9 +399,6 @@ export function NewswireView({
   const [query, setQuery] = useState('');
   const [debouncedQ, setDebouncedQ] = useState('');
   const [sourceFilter, setSourceFilter] = useState<string>('');
-  const [langFilter, setLangFilter] = useState<string>('');
-  const [includeAll, setIncludeAll] = useState<boolean>(false);
-  const [tweetHandleFilter, setTweetHandleFilter] = useState<string>('all');
 
   const [newsItems, setNewsItems] = useState<NewsItem[]>([]);
   const [newsCursor, setNewsCursor] = useState<string | null>(null);
@@ -426,12 +425,10 @@ export function NewswireView({
       setError(null);
       try {
         const res = await api.getNews({
-          limit: 30,
+          limit: 10,
           cursor,
           source: sourceFilter || null,
-          lang: langFilter || null,
           q: debouncedQ || null,
-          all: includeAll,
         });
         setNewsItems((prev) => (append ? [...prev, ...res.items] : res.items));
         setNewsCursor(res.next_cursor ?? null);
@@ -441,7 +438,7 @@ export function NewswireView({
         setLoadingNews(false);
       }
     },
-    [sourceFilter, langFilter, debouncedQ, includeAll],
+    [sourceFilter, debouncedQ],
   );
 
   const fetchTweets = useCallback(
@@ -452,9 +449,7 @@ export function NewswireView({
         const res = await api.getTweets({
           limit: 30,
           cursor,
-          lang: langFilter || null,
           q: debouncedQ || null,
-          all: includeAll,
         });
         setTweetItems((prev) => (append ? [...prev, ...res.items] : res.items));
         setTweetCursor(res.next_cursor ?? null);
@@ -464,7 +459,7 @@ export function NewswireView({
         setLoadingTweets(false);
       }
     },
-    [langFilter, debouncedQ, includeAll],
+    [debouncedQ],
   );
 
   useEffect(() => {
@@ -476,15 +471,52 @@ export function NewswireView({
   }, [subTab, fetchNews, fetchTweets]);
 
   const newsSources = sources.filter((s) => s.source !== 'twitter');
-  const filteredTweets =
-    tweetHandleFilter === 'all'
-      ? tweetItems
-      : tweetItems.filter(
-          (tw) => tw.username.toLowerCase() === tweetHandleFilter.toLowerCase(),
-        );
 
   return (
     <div className="space-y-4">
+      {/* Telegram + official MET Viber banners, stacked with no gap */}
+      <div className="overflow-hidden rounded-lg">
+        <a
+          href="https://t.me/mvkaani"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group flex items-center gap-3 bg-[#229ED9] px-3.5 py-2.5 text-white hover:bg-[#2aa9e5] transition sm:px-4 sm:py-3"
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/15 text-white">
+            <Send className="h-4 w-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">
+              {t(lang, 'telegramBannerTitle')}
+            </span>
+          </span>
+          <span className="hidden shrink-0 items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-[#0b6f9e] sm:inline-flex">
+            {t(lang, 'telegramBannerCta')}
+            <ExternalLink className="h-3.5 w-3.5" />
+          </span>
+        </a>
+
+        <a
+          href="https://invite.viber.com?g2=AQB4%2B0x3Qq9Ly0iOF2vic7TL7Tp23tqM7mrvVTJHc80tdA1u04DYYvAS1ZtjTaiu"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group flex items-center gap-3 bg-[#7360F2] px-3.5 py-2.5 text-white hover:bg-[#8271f5] transition sm:px-4 sm:py-3"
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/15 text-white">
+            <MessageCircle className="h-4 w-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">
+              {t(lang, 'viberBannerTitle')}
+            </span>
+          </span>
+          <span className="hidden shrink-0 items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-[#5a48d6] sm:inline-flex">
+            {t(lang, 'viberBannerCta')}
+            <ExternalLink className="h-3.5 w-3.5" />
+          </span>
+        </a>
+      </div>
+
       <div className="surface rounded-lg overflow-hidden">
         {/* One tab per source: all outlets, official X, then each outlet */}
         <div className="border-b border-[#242933] px-3 sm:px-4 overflow-x-auto no-scrollbar">
@@ -536,7 +568,7 @@ export function NewswireView({
 
         <div className="p-3.5 sm:p-4 space-y-2.5">
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-            <div className={`relative ${subTab === 'news' ? 'sm:col-span-9' : 'sm:col-span-6'}`}>
+            <div className="relative sm:col-span-12">
               <Search className="h-3.5 w-3.5 text-[#6e7681] absolute start-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
@@ -557,41 +589,7 @@ export function NewswireView({
                 </button>
               )}
             </div>
-
-            {subTab === 'tweets' && (
-              <select
-                aria-label="Filter by X account"
-                value={tweetHandleFilter}
-                onChange={(e) => setTweetHandleFilter(e.target.value)}
-                className="sm:col-span-3 rounded border border-[#242933] bg-[#0f1217] px-2.5 py-2 text-xs text-[#d0d7de] focus:border-[#58a6ff] focus:outline-none"
-              >
-                <option value="all">{t(lang, 'allAccounts')}</option>
-                <option value="NDMAmv">@NDMAmv</option>
-                <option value="MetMaldives">@MetMaldives</option>
-              </select>
-            )}
-
-            <select
-              aria-label="Filter by language"
-              value={langFilter}
-              onChange={(e) => setLangFilter(e.target.value)}
-              className="sm:col-span-3 rounded border border-[#242933] bg-[#0f1217] px-2.5 py-2 text-xs text-[#d0d7de] focus:border-[#58a6ff] focus:outline-none"
-            >
-              <option value="">{t(lang, 'allLanguages')}</option>
-              <option value="en">English</option>
-              <option value="dv">ދިވެހި</option>
-            </select>
           </div>
-
-          <label className="inline-flex items-center gap-2 text-xs text-[#8b949e] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={includeAll}
-              onChange={(e) => setIncludeAll(e.target.checked)}
-              className="accent-[#58a6ff]"
-            />
-            {t(lang, 'includeArchive')}
-          </label>
         </div>
       </div>
 
@@ -649,13 +647,13 @@ export function NewswireView({
                 />
               ))}
             </div>
-          ) : filteredTweets.length === 0 ? (
+          ) : tweetItems.length === 0 ? (
             <div className="surface rounded-lg p-8 text-center text-xs text-[#7d8590]">
               {t(lang, 'noTweetsMatch')}
             </div>
           ) : (
             <div className="columns-1 lg:columns-2 gap-3">
-              {filteredTweets.map((tweet) => (
+              {tweetItems.map((tweet) => (
                 <TweetCard
                   key={tweet.id}
                   tweet={tweet}

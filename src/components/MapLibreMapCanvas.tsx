@@ -947,7 +947,7 @@ export const MapLibreMapCanvas = forwardRef<MapLibreCanvasHandle, MapLibreMapCan
         <div
           dir="ltr"
           ref={containerRef}
-          className="w-full h-[360px] sm:h-[430px] lg:flex-1 lg:min-h-[480px] touch-none"
+          className="w-full h-[480px] lg:flex-1 lg:min-h-[480px] touch-none"
         />
         {mapReady && mapRef.current && stationWinds.map((wind) => (
           <StationWindMarker key={wind.name} map={mapRef.current!} wind={wind} />

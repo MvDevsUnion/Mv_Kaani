@@ -427,94 +427,156 @@ export const CycloneTrackMap = memo(function CycloneTrackMap({
 
   return (
     <section className="surface rounded-lg overflow-hidden">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-2.5 border-b border-[#242933] px-4 py-3 sm:px-5">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-          <h2 className="text-xs font-semibold leading-tight text-[#f1f3f5] sm:text-sm">
-            {t(lang, 'trackTitle')}
-          </h2>
-          {storm?.updated && (
-            <span className="inline-flex items-baseline gap-1.5 text-[11px] text-[#7d8590] sm:text-xs">
-              <span>{t(lang, 'updated')}</span>
-              <span dir="ltr" className="num">
-                {formatMvtTime(storm.updated, { withDate: true })}
-              </span>
-            </span>
-          )}
-        </div>
-
-        {/* Map actions */}
-        <div className="flex shrink-0 items-center gap-1.5 text-xs">
-          <button
-            type="button"
-            onClick={toggleWind}
-            aria-pressed={windEnabled}
-            className={`inline-flex items-center gap-1 rounded border px-2 py-1 transition cursor-pointer ${
-              windEnabled
-                ? 'border-[#3b82f6]/60 bg-[#3b82f6]/15 text-white'
-                : 'border-[#242933] bg-[#0f1217] text-[#9aa4b2] hover:text-white'
-            }`}
-            title={t(lang, 'stationWind')}
-            aria-label={t(lang, 'stationWind')}
-          >
-            <Wind className="h-3.5 w-3.5" />
-            <span className={`hidden sm:inline ${lang === 'dv' ? 'font-dv' : ''}`}>{t(lang, 'stationWind')}</span>
-          </button>
-          <LocateButton lang={lang} status={locationStatus} onLocate={onLocate} />
-          {!useFallbackMap && (
-            <button
-              type="button"
-              onClick={() => mapHandleRef.current?.resetView()}
-              className="inline-flex items-center gap-1 rounded border border-[#242933] bg-[#0f1217] px-2 py-1 text-[#9aa4b2] hover:text-white transition cursor-pointer"
-              title={t(lang, 'resetView')}
-            >
-              <LocateFixed className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{t(lang, 'resetView')}</span>
-            </button>
-          )}
-
-          <a
-            href={ZOOM_EARTH_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded border border-[#242933] bg-[#0f1217] px-2 py-1 text-[#9aa4b2] hover:text-white transition font-sans"
-            title="Open satellite view"
-          >
-            <span className="hidden sm:inline">Satellite view</span>
-            <ExternalLink className="h-3.5 w-3.5" />
-          </a>
-        </div>
-      </div>
-
       {/* Satellite Map (or zero-WebGL SVG Fallback) + Briefing Inspector */}
       <div className="grid grid-cols-1 lg:grid-cols-12">
         <div className="relative lg:col-span-8 bg-[#0c1016] border-b lg:border-b-0 lg:border-e border-[#242933] flex flex-col">
-          {useFallbackMap ? (
-            fallbackSvg
-          ) : (
-            <ErrorBoundary fallback={fallbackSvg}>
-              <Suspense fallback={fallbackSvg}>
-                <LazyMapLibreCanvas
-                  ref={mapHandleRef}
-                  storm={storm}
-                  points={kaani?.points ?? []}
-                  speedUnit={speedUnit}
-                  now={now}
-                  activeDay={activeDay}
-                  activeStationName={activeStation?.name ?? null}
-                  selectedTime={selectedTime}
-                  stationWinds={winds}
-                  wind={windKey ? windGrid : null}
-                  windEnabled={windEnabled}
-                  atollWinds={atollWinds}
-                  onSelectDay={onSelectDay}
-                  onSelectTime={onSelectTime}
-                  onSelectStation={setSelectedStation}
-                  onFallback={() => setUseFallbackMap(true)}
-                />
-              </Suspense>
-            </ErrorBoundary>
-          )}
+          {/* Header floats over the top of the map */}
+          <div className="absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2.5 bg-gradient-to-b from-[#0c1016]/95 via-[#0c1016]/75 to-transparent px-3 py-2.5 sm:px-4">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+              <h2 className="text-xs font-semibold leading-tight text-[#f1f3f5] sm:text-sm">
+                {t(lang, 'trackTitle')}
+              </h2>
+              {storm?.updated && (
+                <span className="inline-flex items-baseline gap-1.5 text-[11px] text-[#7d8590] sm:text-xs">
+                  <span>{t(lang, 'updated')}</span>
+                  <span dir="ltr" className="num">
+                    {formatMvtTime(storm.updated, { withDate: true })}
+                  </span>
+                </span>
+              )}
+            </div>
+
+            {/* Map actions */}
+            <div className="flex shrink-0 items-center gap-1.5 text-xs">
+              <button
+                type="button"
+                onClick={toggleWind}
+                aria-pressed={windEnabled}
+                className={`inline-flex items-center gap-1 rounded border px-2 py-1 transition cursor-pointer ${
+                  windEnabled
+                    ? 'border-[#3b82f6]/60 bg-[#3b82f6]/15 text-white'
+                    : 'border-[#242933] bg-[#0f1217] text-[#9aa4b2] hover:text-white'
+                }`}
+                title={t(lang, 'stationWind')}
+                aria-label={t(lang, 'stationWind')}
+              >
+                <Wind className="h-3.5 w-3.5" />
+                <span className={`hidden sm:inline ${lang === 'dv' ? 'font-dv' : ''}`}>
+                  {t(lang, 'stationWind')}
+                </span>
+              </button>
+              <LocateButton lang={lang} status={locationStatus} onLocate={onLocate} />
+              {!useFallbackMap && (
+                <button
+                  type="button"
+                  onClick={() => mapHandleRef.current?.resetView()}
+                  className="inline-flex items-center gap-1 rounded border border-[#242933] bg-[#0f1217] px-2 py-1 text-[#9aa4b2] hover:text-white transition cursor-pointer"
+                  title={t(lang, 'resetView')}
+                >
+                  <LocateFixed className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">{t(lang, 'resetView')}</span>
+                </button>
+              )}
+
+              <a
+                href={ZOOM_EARTH_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded border border-[#242933] bg-[#0f1217] px-2 py-1 text-[#9aa4b2] hover:text-white transition font-sans"
+                title="Open satellite view"
+              >
+                <span className="hidden sm:inline">Satellite view</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
+          </div>
+
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            {useFallbackMap ? (
+              fallbackSvg
+            ) : (
+              <ErrorBoundary fallback={fallbackSvg}>
+                <Suspense fallback={fallbackSvg}>
+                  <LazyMapLibreCanvas
+                    ref={mapHandleRef}
+                    storm={storm}
+                    points={kaani?.points ?? []}
+                    speedUnit={speedUnit}
+                    now={now}
+                    activeDay={activeDay}
+                    activeStationName={activeStation?.name ?? null}
+                    selectedTime={selectedTime}
+                    stationWinds={winds}
+                    wind={windKey ? windGrid : null}
+                    windEnabled={windEnabled}
+                    atollWinds={atollWinds}
+                    onSelectDay={onSelectDay}
+                    onSelectTime={onSelectTime}
+                    onSelectStation={setSelectedStation}
+                    onFallback={() => setUseFallbackMap(true)}
+                  />
+                </Suspense>
+              </ErrorBoundary>
+            )}
+
+            {/* Legend overlays the bottom of the map */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-t from-[#0c1016]/95 via-[#0c1016]/75 to-transparent px-4 pb-2 pt-6 text-[11px] text-[#c9d1d9]">
+              <div className="flex flex-wrap items-center gap-4">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#f97316]" />
+                  {t(lang, 'forecastTrack')}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#ef4444]" />
+                  {t(lang, 'peakImpact')}
+                </span>
+                {windEnabled && (
+                  <span className="inline-flex flex-wrap items-center gap-1.5">
+                    <Wind aria-hidden="true" className="h-3.5 w-3.5 text-cyan-200" />
+                    {selectedTime !== null
+                      ? winds.length
+                        ? `${t(lang, 'windModel')} · ${t(lang, 'windFlowLegend')}`
+                        : t(lang, 'windCurrentOnly')
+                      : kaani?.stale
+                        ? `${t(lang, 'stationWind')} · ${t(lang, 'staleSnapshot')}`
+                        : !winds.length
+                          ? t(lang, 'windNoData')
+                          : t(lang, 'windFlowLegend')}
+                    {winds.length > 0 && windStamp && (
+                      <span dir="ltr" className="num">
+                        · {formatMvtTime(windStamp, { withDate: true })} MVT
+                      </span>
+                    )}
+                  </span>
+                )}
+                {!useFallbackMap && hasAtollWinds && (
+                  <span className="inline-flex flex-wrap items-center gap-2">
+                    <span>{t(lang, windEnabled ? 'windLayer' : 'atollWind')}:</span>
+                    {ATOLL_WIND_BANDS.map((band, i) => {
+                      const next = ATOLL_WIND_BANDS[i + 1];
+                      const fmt = (kmh: number) => formatSpeed(kmh / 1.609344, speedUnit, 0);
+                      return (
+                        <span key={band.minKmh} className="inline-flex items-center gap-1">
+                          <span
+                            className="h-2 w-3 rounded-sm border"
+                            style={{ borderColor: band.color, background: `${band.color}55` }}
+                          />
+                          <span dir="ltr" className="num">
+                            {next
+                              ? `${fmt(band.minKmh)}–${fmt(next.minKmh - 1)}`
+                              : `${fmt(band.minKmh)}+`}
+                          </span>
+                        </span>
+                      );
+                    })}
+                    <span className="text-[#8b949e]">
+                      {speedUnitLabel(speedUnit)} · {windIndex?.model ?? 'model'}
+                    </span>
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
 
           {!useFallbackMap && windIndex && (
             <WindTimeline
@@ -527,71 +589,6 @@ export const CycloneTrackMap = memo(function CycloneTrackMap({
               onNow={() => onSelectDay(mvtDayProgress(now).day)}
             />
           )}
-
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#242933] bg-[#0f1217] px-4 py-2 text-[11px] text-[#8b949e]">
-            <div className="flex flex-wrap items-center gap-4">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-white" />
-                {t(lang, 'currentPosition')}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#f97316]" />
-                {t(lang, 'forecastTrack')}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#ef4444]" />
-                {t(lang, 'peakImpact')}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-3.5 border border-[#fdba74]/80 bg-[#f97316]/30" />
-                {t(lang, 'uncertaintyCone')}
-              </span>
-              {windEnabled && (
-                <span className="inline-flex flex-wrap items-center gap-1.5">
-                  <Wind aria-hidden="true" className="h-3.5 w-3.5 text-cyan-200" />
-                  {selectedTime !== null
-                    ? winds.length ? `${t(lang, 'windModel')} · ${t(lang, 'windFlowLegend')}` : t(lang, 'windCurrentOnly')
-                    : kaani?.stale ? `${t(lang, 'stationWind')} · ${t(lang, 'staleSnapshot')}`
-                    : !winds.length ? t(lang, 'windNoData') : t(lang, 'windFlowLegend')}
-                  {winds.length > 0 && windStamp && (
-                    <span dir="ltr" className="num">· {formatMvtTime(windStamp, { withDate: true })} MVT</span>
-                  )}
-                </span>
-              )}
-              {!useFallbackMap && hasAtollWinds && (
-                <span className="inline-flex flex-wrap items-center gap-2">
-                  <span>{t(lang, windEnabled ? 'windLayer' : 'atollWind')}:</span>
-                  {ATOLL_WIND_BANDS.map((band, i) => {
-                    const next = ATOLL_WIND_BANDS[i + 1];
-                    const fmt = (kmh: number) => formatSpeed(kmh / 1.609344, speedUnit, 0);
-                    return (
-                      <span key={band.minKmh} className="inline-flex items-center gap-1">
-                        <span
-                          className="h-2 w-3 rounded-sm border"
-                          style={{ borderColor: band.color, background: `${band.color}55` }}
-                        />
-                        <span dir="ltr" className="num">
-                          {next ? `${fmt(band.minKmh)}–${fmt(next.minKmh - 1)}` : `${fmt(band.minKmh)}+`}
-                        </span>
-                      </span>
-                    );
-                  })}
-                  <span className="text-[#6e7681]">
-                    {speedUnitLabel(speedUnit)} · {windIndex?.model ?? 'model'}
-                  </span>
-                </span>
-              )}
-            </div>
-            {storm?.crossing_opens && storm?.crossing_closes && (
-              <span className="inline-flex items-baseline gap-1.5">
-                <span>{t(lang, 'crossingWindow')}:</span>
-                <strong dir="ltr" className="font-semibold text-[#e6e9ee] num">
-                  Dec {new Date(storm.crossing_opens).getDate()}–
-                  {new Date(storm.crossing_closes).getDate()}
-                </strong>
-              </span>
-            )}
-          </div>
         </div>
 
         {/* Side Inspector */}
@@ -705,7 +702,7 @@ export const CycloneTrackMap = memo(function CycloneTrackMap({
           </div>
 
           {activeStation && (
-            <div className="p-4 sm:p-5 space-y-3.5 flex-1">
+            <div className="hidden lg:block p-4 sm:p-5 space-y-3.5 flex-1">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <div className="text-[11px] text-[#7d8590]">{t(lang, 'islandConditions')}</div>

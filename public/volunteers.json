@@ -15,13 +15,6 @@
       "category": "ngo"
     },
     {
-      "id": "mnusu-emergency-response",
-      "name": "MNUSU Emergency Response Volunteer",
-      "url": "https://forms.gle/DtYXrBZkf7CXGSHH8",
-      "description": "Emergency response volunteer signup.",
-      "category": "student-union"
-    },
-    {
       "id": "island-hero",
       "name": "Island Hero",
       "url": "https://islandhero.org/hero",
@@ -36,5 +29,5 @@
       "category": "community"
     }
   ],
-  "count": 5
+  "count": 4
 }

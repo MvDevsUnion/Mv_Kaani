@@ -6,10 +6,10 @@ import {
   CloudOff,
   CloudSun,
   Compass,
+  MessageCircle,
   Newspaper,
   PhoneCall,
   RefreshCw,
-  Send,
   X,
 } from 'lucide-react';
 import { api } from './api/client';
@@ -18,10 +18,12 @@ import { fetchContacts } from './data/contacts';
 import { fetchSituationRooms, mergeTrackers } from './data/situationrooms';
 import { fetchVolunteers } from './data/volunteers';
 import { CycloneTrackMap } from './components/CycloneTrackMap';
+import { DataSourcesCredits } from './components/DataSourcesCredits';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { HotlinesModal } from './components/HotlinesModal';
 import { NewswireView, TweetCard } from './components/NewswireView';
 import { PwaUpdater } from './components/PwaUpdater';
+import { PrepChecklistBanner } from './components/PrepChecklist';
 import { ReportsRail } from './components/ReportsRail';
 import { ResourcesStatusView } from './components/ResourcesStatusView';
 import { SeverityTimeline } from './components/SeverityTimeline';
@@ -51,7 +53,7 @@ import { newestReports } from './utils/reports';
 
 // Every section is on one scrolling page, in this order; the bottom nav jumps between them
 type SectionId = 'overview' | 'weather' | 'services' | 'news';
-const SECTIONS: SectionId[] = ['overview', 'weather', 'services', 'news'];
+const SECTIONS: SectionId[] = ['overview', 'weather', 'news', 'services'];
 
 // Hashes from when each section was its own page still land on the matching section
 const HASH_ALIASES: Record<string, SectionId> = {
@@ -646,8 +648,8 @@ export default function App() {
       icon: <CloudSun className="h-[18px] w-[18px]" />,
       dot: activeAlertCount > 0,
     },
-    { id: 'services', label: t(lang, 'navServices'), icon: <PhoneCall className="h-[18px] w-[18px]" /> },
     { id: 'news', label: t(lang, 'navNews'), icon: <Newspaper className="h-[18px] w-[18px]" /> },
+    { id: 'services', label: t(lang, 'navServices'), icon: <PhoneCall className="h-[18px] w-[18px]" /> },
   ];
 
   const isHealthy = health?.status === 'ok';
@@ -731,27 +733,15 @@ export default function App() {
               </button>
             </div>
 
-            {/* Telegram Channel Link */}
-            <a
-              href="https://t.me/mvkaani"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded border border-[#242933] bg-[#13161b] px-2 py-1 text-xs text-[#9aa4b2] hover:border-[#343c4a] hover:text-white transition"
-              title="MV Kaani Telegram — t.me/mvkaani"
-            >
-              <Send className="h-3.5 w-3.5 text-[#58a6ff]" />
-              <span dir="ltr" className="hidden sm:inline font-sans">
-                t.me/mvkaani
-              </span>
-            </a>
-
             {/* Quick 115 Emergency Button */}
             <button
               type="button"
               onClick={() => setHotlinesOpen(true)}
-              className="inline-flex items-center gap-1 rounded border border-[#d94848]/40 bg-[#1a1315] px-2.5 py-1 text-xs font-semibold text-[#f28b8b] hover:bg-[#241619] transition cursor-pointer num"
+              aria-label="115 emergency hotlines"
+              title="115 emergency hotlines"
+              className="rounded border border-[#d94848]/40 bg-[#1a1315] p-1.5 text-[#f28b8b] hover:bg-[#241619] transition cursor-pointer"
             >
-              115
+              <PhoneCall className="h-3.5 w-3.5" />
             </button>
 
             {/* Manual Refresh */}
@@ -817,7 +807,12 @@ export default function App() {
           </div>
         ) : (
           <>
-            <div id="overview" data-section="overview" className="space-y-5 scroll-mt-16">
+            <div
+              id="overview"
+              data-section="overview"
+              className="space-y-5 scroll-mt-16"
+              style={{ marginBottom: 0 }}
+            >
               <AlertsBanner
                 alerts={met?.alerts ?? []}
                 lang={lang}
@@ -856,17 +851,6 @@ export default function App() {
                     >
                       <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNewswireRequest({ subTab: 'tweets' });
-                        goTo('news');
-                      }}
-                      className="inline-flex items-center gap-1 text-xs text-[#89b4d9] hover:text-white cursor-pointer"
-                    >
-                      {t(lang, 'seeAll')}{' '}
-                      <ArrowRight className="h-3 w-3 rtl:rotate-180" />
-                    </button>
                   </div>
                 </div>
                 <div
@@ -889,10 +873,45 @@ export default function App() {
                       />
                     );
                   })}
+                  {/* End card: full feed, MET Viber community and emergency contacts */}
+                  <div className="w-[132px] sm:w-[148px] shrink-0 snap-start flex flex-col gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNewswireRequest({ subTab: 'tweets' });
+                        goTo('news');
+                      }}
+                      className="flex-1 flex flex-col items-center justify-center gap-1.5 rounded-lg bg-[#2f6feb] px-2 text-white hover:bg-[#3b7bf5] transition cursor-pointer"
+                    >
+                      <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+                      <span className="text-xs font-semibold">{t(lang, 'seeAll')}</span>
+                    </button>
+                    <a
+                      href="https://invite.viber.com?g2=AQB4%2B0x3Qq9Ly0iOF2vic7TL7Tp23tqM7mrvVTJHc80tdA1u04DYYvAS1ZtjTaiu"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex-1 flex flex-col items-center justify-center gap-1.5 rounded-lg bg-[#7360F2] px-2 text-white hover:bg-[#8271f5] transition"
+                    >
+                      <MessageCircle className="h-4 w-4" />
+                      <span className="text-xs font-semibold">{t(lang, 'metViber')}</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setHotlinesOpen(true)}
+                      className="flex-1 flex flex-col items-center justify-center gap-1.5 rounded-lg bg-[#c62828] px-2 text-white hover:bg-[#cf2f2f] transition cursor-pointer"
+                    >
+                      <PhoneCall className="h-4 w-4" />
+                      <span className="text-xs font-semibold leading-tight">
+                        {t(lang, 'emergencyContacts')}
+                      </span>
+                    </button>
+                  </div>
                 </div>
               </section>
 
               <ReportsRail reports={reports} lang={lang} />
+
+              <PrepChecklistBanner lang={lang} />
 
               <ErrorBoundary fallbackTitle="Map temporarily unavailable">
                 <CycloneTrackMap
@@ -922,7 +941,12 @@ export default function App() {
               )}
             </div>
 
-            <section id="weather" data-section="weather" className="space-y-4 scroll-mt-16">
+            <section
+              id="weather"
+              data-section="weather"
+              className="space-y-4 scroll-mt-16"
+              style={{ marginBottom: 0 }}
+            >
               <SectionHeading
                 icon={<CloudSun className="h-4 w-4 text-[#8b949e]" />}
                 label={t(lang, 'navWeather')}
@@ -938,28 +962,12 @@ export default function App() {
               </ErrorBoundary>
             </section>
 
-            <section id="services" data-section="services" className="space-y-4 scroll-mt-16">
-              <SectionHeading
-                icon={<PhoneCall className="h-4 w-4 text-[#8b949e]" />}
-                label={t(lang, 'navServices')}
-              />
-              <ErrorBoundary fallbackTitle="Services temporarily unavailable">
-                <ServicesSection
-                  sims={trackerLinks}
-                  volunteers={volunteers}
-                  helpRequests={helpRequests}
-                  sources={sources}
-                  credits={credits}
-                  lang={lang}
-                />
-              </ErrorBoundary>
-            </section>
-
             {/* At least a screen tall, so jumping here always brings its top up to the header */}
             <section
               id="news"
               data-section="news"
               className="space-y-4 scroll-mt-16 min-h-[calc(100dvh-8rem)]"
+              style={{ marginBottom: 0 }}
             >
               <SectionHeading
                 icon={<Newspaper className="h-4 w-4 text-[#8b949e]" />}
@@ -974,6 +982,24 @@ export default function App() {
                 />
               </ErrorBoundary>
             </section>
+
+            <section id="services" data-section="services" className="space-y-4 scroll-mt-16">
+              <SectionHeading
+                icon={<PhoneCall className="h-4 w-4 text-[#8b949e]" />}
+                label={t(lang, 'navServices')}
+              />
+              <ErrorBoundary fallbackTitle="Services temporarily unavailable">
+                <ServicesSection
+                  sims={trackerLinks}
+                  volunteers={volunteers}
+                  helpRequests={helpRequests}
+                  lang={lang}
+                />
+              </ErrorBoundary>
+            </section>
+
+            {/* Data sources and credits, at the very end of the page */}
+            <DataSourcesCredits sources={sources} credits={credits} lang={lang} />
           </>
         )}
       </main>

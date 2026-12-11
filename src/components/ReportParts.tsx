@@ -90,14 +90,16 @@ export function ReportStatus({
 }) {
   const severity = reportSeverity(report);
   const verification = reportVerification(report);
-  if (!severity && !verification) return null;
+  // Major is shown by the red report card, so it doesn't need a badge as well
+  const shownSeverity = severity === 'major' ? null : severity;
+  if (!shownSeverity && !verification) return null;
 
   return (
     <span className="inline-flex items-center gap-3">
-      {severity && (
-        <span className={`inline-flex items-center gap-1.5 ${SEVERITY_TEXT[severity]}`}>
+      {shownSeverity && (
+        <span className={`inline-flex items-center gap-1.5 ${SEVERITY_TEXT[shownSeverity]}`}>
           <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
-          {t(lang, SEVERITY_LABEL[severity])}
+          {t(lang, SEVERITY_LABEL[shownSeverity])}
         </span>
       )}
       {verification === 'verified' && (

@@ -5,7 +5,7 @@ import { t } from '../utils/i18n';
 import { ATOLL_MAP_VIEWBOX } from '../utils/atollMap';
 
 const MUTED_FILL = '#1a1f27';
-const MUTED_STROKE = '#333b47';
+const MUTED_STROKE = 'rgba(241, 243, 245, 0.8)';
 const AFFECTED_STROKE = '#0f1217';
 const SELECTED_STROKE = '#f1f3f5';
 
@@ -67,7 +67,7 @@ export function AtollAlertMap({
         fill={style ? style.hex : selected ? '#232a34' : MUTED_FILL}
         fillOpacity={style ? 0.92 : 1}
         stroke={selected ? SELECTED_STROKE : style ? AFFECTED_STROKE : MUTED_STROKE}
-        strokeWidth={selected ? 2.5 : style ? 1.5 : 1}
+        strokeWidth={selected ? 2.5 : style ? 1.5 : 1.25}
         strokeLinejoin="round"
         fillRule="evenodd"
         vectorEffect="non-scaling-stroke"

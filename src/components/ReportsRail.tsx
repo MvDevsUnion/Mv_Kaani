@@ -1,5 +1,13 @@
 import { memo, useCallback, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, ExternalLink, Image as ImageIcon, MapPin, Play } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Image as ImageIcon,
+  MapPin,
+  MapPinned,
+  Play,
+} from 'lucide-react';
 import type { LangMode, ReportItem } from '../types/api';
 import { formatMvtTime, formatRelativeTime, isThaanaText } from '../utils/format';
 import { t } from '../utils/i18n';
@@ -9,6 +17,7 @@ import {
   reportConditions,
   reportDescription,
   reportPlace,
+  reportSeverity,
   reportTime,
 } from '../utils/reports';
 import { ConditionIcon, PlaceName, ReportStatus } from './ReportParts';
@@ -31,15 +40,27 @@ function ReportCard({
   const category = reportCategories(report, lang)[0];
   const description = reportDescription(report);
   const descIsDv = mostlyThaana(description);
-  // With no description to show, what the reporter saw takes its place
-  const conditions = description ? [] : reportConditions(report, lang).slice(0, 3);
+  // A major report gets a red card; a destroyed structure is flagged beside the place name
+  const isMajor = reportSeverity(report) === 'major';
+  const isDestroyed = report.damage_grade === 'destroyed';
+  // With no description to show, what the reporter saw takes its place. The explicit
+  // "Destroyed" tag beside the name already covers the damage badge.
+  const conditions = description
+    ? []
+    : reportConditions(report, lang)
+        .filter((condition) => !(isDestroyed && condition.key === 'damage'))
+        .slice(0, 3);
 
   return (
     <button
       type="button"
       onClick={onOpen}
       aria-label={`${[place.text, relative].filter(Boolean).join(', ')} — ${t(lang, 'reportDetails')}`}
-      className="surface relative rounded-lg overflow-hidden flex flex-col w-[86vw] max-w-[320px] sm:max-w-[340px] shrink-0 snap-start text-start cursor-pointer hover:border-[#343c4a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#89b4d9] transition"
+      className={`relative rounded-lg overflow-hidden flex flex-col w-[86vw] max-w-[320px] sm:max-w-[340px] shrink-0 snap-start text-start cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#89b4d9] transition ${
+        isMajor
+          ? 'bg-[#7f1d1d] hover:bg-[#8a2020]'
+          : 'bg-[#13161b] hover:bg-[#171b22]'
+      }`}
     >
       <div className="relative h-44 sm:h-48 bg-[#0c1016] overflow-hidden">
         {cover ? (
@@ -87,21 +108,39 @@ function ReportCard({
       </div>
 
       <div className="p-3 flex flex-1 flex-col gap-1.5">
-        <div className="flex items-start gap-1.5 min-w-0">
-          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#7d8590]" />
+        <div className="flex items-center gap-1.5 min-w-0">
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#7d8590]" />
           {/* The line's own direction, so a long name is cut at its end on the Dhivehi page too */}
           <span
             dir={isThaanaText(place.name) ? 'rtl' : 'ltr'}
-            className="truncate font-sans text-[13px] font-medium text-[#e6e9ee]"
+            className="min-w-0 flex-1 truncate font-sans text-[13px] font-medium text-[#e6e9ee]"
           >
             <PlaceName place={place} showAtoll />
           </span>
+          {isDestroyed && (
+            <span className="shrink-0 rounded border border-[#d94848]/50 bg-[#d94848]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#f28b8b]">
+              {t(lang, 'reportDamageDestroyed')}
+            </span>
+          )}
+          {!description &&
+            conditions.map((condition) => (
+              <span
+                key={condition.key}
+                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded border border-[#2a313e] bg-[#1a1f27] px-1.5 py-0.5 text-[10px] font-medium text-[#d0d7de]"
+              >
+                <ConditionIcon
+                  kind={condition.icon}
+                  className="h-3 w-3 shrink-0 text-[#8b949e]"
+                />
+                <span className={condition.numeric ? 'num' : undefined}>{condition.value}</span>
+              </span>
+            ))}
         </div>
 
-        {description ? (
+        {description && (
           <p
             dir={descIsDv ? 'rtl' : 'ltr'}
-            className={`line-clamp-3 break-words ${
+            className={`line-clamp-1 break-words ${
               descIsDv
                 ? 'font-dv text-[13px] text-[#c9d1d9]'
                 : 'font-sans text-[12px] leading-relaxed text-[#9aa4b2]'
@@ -109,20 +148,6 @@ function ReportCard({
           >
             {description}
           </p>
-        ) : (
-          conditions.length > 0 && (
-            <span className="flex flex-wrap gap-1.5 text-[11px] font-medium text-[#d0d7de]">
-              {conditions.map((condition) => (
-                <span
-                  key={condition.key}
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-[#2a313e] bg-[#1a1f27] px-2 py-0.5"
-                >
-                  <ConditionIcon kind={condition.icon} className="h-3.5 w-3.5 shrink-0 text-[#8b949e]" />
-                  <span className={condition.numeric ? 'num' : undefined}>{condition.value}</span>
-                </span>
-              ))}
-            </span>
-          )
         )}
 
         <div className="mt-auto flex items-center gap-2 pt-1">
@@ -135,6 +160,64 @@ function ReportCard({
         </div>
       </div>
     </button>
+  );
+}
+
+function SubmitReportCard({
+  href,
+  title,
+  body,
+  cta,
+  lang,
+}: {
+  href: string;
+  title: string;
+  body: string;
+  cta: string;
+  lang: LangMode;
+}) {
+  const isRtl = lang === 'dv';
+
+  return (
+    <div className="relative overflow-hidden rounded-lg w-[92vw] max-w-[420px] sm:max-w-[480px] shrink-0 snap-start p-5 sm:p-6 flex flex-col gap-3 text-start bg-[#15803d]">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -end-8 -top-8 h-28 w-28 rounded-full bg-white/10 blur-2xl"
+      />
+
+      <span className="relative inline-flex self-start items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">
+        <MapPinned className="h-3.5 w-3.5" />
+        {t(lang, 'communityReports')}
+      </span>
+
+      <h3
+        dir={isRtl ? 'rtl' : 'ltr'}
+        className={`relative font-semibold text-white ${
+          isRtl ? 'font-dv text-xl' : 'font-sans text-lg sm:text-xl'
+        }`}
+      >
+        {title}
+      </h3>
+
+      <p
+        dir={isRtl ? 'rtl' : 'ltr'}
+        className={`relative leading-relaxed text-white/85 ${
+          isRtl ? 'font-dv text-[15px]' : 'font-sans text-sm'
+        }`}
+      >
+        {body}
+      </p>
+
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="relative mt-auto inline-flex w-full sm:w-auto sm:self-start items-center justify-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-semibold text-[#166534] hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white transition"
+      >
+        {cta}
+        <ExternalLink className="h-4 w-4" />
+      </a>
+    </div>
   );
 }
 
@@ -199,6 +282,14 @@ export const ReportsRail = memo(function ReportsRail({
             onOpen={() => setViewer({ list: reports, index })}
           />
         ))}
+
+        <SubmitReportCard
+          href="https://kaaniwatch.zerowastemaldives.com/submit"
+          title={t(lang, 'reportSubmitWatchTitle')}
+          body={t(lang, 'reportSubmitWatchBody')}
+          cta={t(lang, 'reportSubmitCta')}
+          lang={lang}
+        />
       </div>
 
       <p className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[11px] text-[#7d8590]">

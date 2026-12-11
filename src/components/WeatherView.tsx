@@ -194,6 +194,12 @@ export function WeatherView({ kaani, met, lang, speedUnit, userLocation }: Weath
     return { point: best, isNearest: true };
   }, [activeIsland, kaani?.points]);
 
+  // Compact 5-day gust/rain figures for the scoped point
+  const scopedDaily = scopedKaani.point?.daily ?? [];
+  const peakGust = scopedDaily.reduce((m, d) => Math.max(m, d.wind_gust_max_mph ?? 0), 0);
+  const totalRain = scopedDaily.reduce((s, d) => s + (d.precipitation_sum_mm ?? 0), 0);
+  const hourlyForecast = activeIsland?.mmsArea?.hourly.slice(0, 12) ?? [];
+
   // Resolve local/nearby 24h rainfall stations for the selected island
   const scopedRainfall = useMemo<RainfallStation[]>(() => {
     const all = met?.rainfall?.stations ?? [];
@@ -353,79 +359,78 @@ export function WeatherView({ kaani, met, lang, speedUnit, userLocation }: Weath
               )}
             </div>
 
-            {/* Key Metrics Grid */}
+            {/* Key Metrics Grid — compact: label on top, value + detail on one line */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-[#242933] border border-[#242933] rounded-md overflow-hidden">
               {scopedKaani.point?.current && (
                 <>
-                  <div className="bg-[#0f1217] p-3">
-                    <div className="flex items-baseline justify-between gap-1 text-[11px] text-[#7d8590]">
+                  <div className="bg-[#0f1217] p-2 sm:p-2.5">
+                    <div className="flex items-baseline justify-between gap-1 text-[10px] text-[#7d8590]">
                       <span>{t(lang, 'windGusts')}</span>
                       {scopedKaani.isNearest && (
-                        <span className="text-[10px] text-[#6e7681] font-sans truncate">
+                        <span className="truncate text-[9px] text-[#6e7681] font-sans">
                           {scopedKaani.point.name}
                         </span>
                       )}
                     </div>
-                    <div className="mt-0.5 text-lg font-semibold text-[#f1f3f5]">
-                      <span dir="ltr" className="num">
+                    <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                      <span dir="ltr" className="num text-base font-semibold leading-tight text-[#f1f3f5]">
                         {formatSpeed(scopedKaani.point.current.wind_speed_mph, speedUnit)}{' '}
-                        <span className="text-xs font-normal text-[#7d8590]">
+                        <span className="text-[10px] font-normal text-[#7d8590]">
                           {speedUnitLabel(speedUnit)}
                         </span>
                       </span>
-                    </div>
-                    <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-[11px] text-[#eb9559]">
-                      <span>{t(lang, 'gust')}</span>
-                      <span dir="ltr" className="inline-flex items-center gap-1 num">
-                        {formatSpeed(scopedKaani.point.current.wind_gust_mph, speedUnit)}{' '}
-                        {speedUnitLabel(speedUnit)} ·
+                      <span className="inline-flex items-center gap-1 text-[10px] text-[#eb9559]">
+                        {t(lang, 'gust')}
+                        <span dir="ltr" className="num">
+                          {formatSpeed(scopedKaani.point.current.wind_gust_mph, speedUnit)}
+                        </span>
                         <WindArrow
                           deg={scopedKaani.point.current.wind_direction_deg}
-                          className="h-3 w-3 text-[#89b4d9]"
+                          className="h-2.5 w-2.5 text-[#89b4d9]"
                         />
                         {degToCompass(scopedKaani.point.current.wind_direction_deg)}
                       </span>
                     </div>
                   </div>
-                  <div className="bg-[#0f1217] p-3">
-                    <div className="text-[11px] text-[#7d8590]">{t(lang, 'pressure')}</div>
-                    <div className="mt-0.5 text-lg font-semibold text-[#f1f3f5]">
+                  <div className="bg-[#0f1217] p-2 sm:p-2.5">
+                    <div className="text-[10px] text-[#7d8590]">{t(lang, 'pressure')}</div>
+                    <div className="mt-0.5 text-base font-semibold leading-tight text-[#f1f3f5]">
                       <span dir="ltr" className="num">
-                        {formatNumber(scopedKaani.point.current.pressure_hpa, 1)}
+                        {formatNumber(scopedKaani.point.current.pressure_hpa, 1)}{' '}
+                        <span className="text-[10px] font-normal text-[#7d8590]">hPa</span>
                       </span>
                     </div>
-                    <div className="mt-0.5 text-[11px] text-[#7d8590] font-sans">hPa</div>
                   </div>
                 </>
               )}
 
               {activeIsland.mmsArea?.current && (
                 <>
-                  <div className="bg-[#0f1217] p-3">
-                    <div className="text-[11px] text-[#7d8590]">{t(lang, 'temperature')}</div>
-                    <div className="mt-0.5 text-lg font-semibold text-[#f1f3f5]">
-                      <span dir="ltr" className="num">
+                  <div className="bg-[#0f1217] p-2 sm:p-2.5">
+                    <div className="text-[10px] text-[#7d8590]">{t(lang, 'temperature')}</div>
+                    <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                      <span dir="ltr" className="num text-base font-semibold leading-tight text-[#f1f3f5]">
                         {formatNumber(activeIsland.mmsArea.current.temperature, 0)}°C
                       </span>
-                    </div>
-                    <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-[11px] text-[#7d8590]">
-                      <span>{t(lang, 'feelsLike')}</span>
-                      <span dir="ltr" className="num">
-                        {formatNumber(activeIsland.mmsArea.current.feels_like, 1)}°C
+                      <span className="text-[10px] text-[#7d8590]">
+                        {t(lang, 'feelsLike')}{' '}
+                        <span dir="ltr" className="num">
+                          {formatNumber(activeIsland.mmsArea.current.feels_like, 1)}°C
+                        </span>
                       </span>
                     </div>
                   </div>
-                  <div className="bg-[#0f1217] p-3">
-                    <div className="text-[11px] text-[#7d8590]">{t(lang, 'humidityRain')}</div>
-                    <div className="mt-0.5 text-lg font-semibold text-[#f1f3f5]">
-                      <span dir="ltr" className="num">
+                  <div className="bg-[#0f1217] p-2 sm:p-2.5">
+                    <div className="text-[10px] text-[#7d8590]">{t(lang, 'humidityRain')}</div>
+                    <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                      <span dir="ltr" className="num text-base font-semibold leading-tight text-[#f1f3f5]">
                         {formatNumber(activeIsland.mmsArea.current.humidity, 0)}%
                       </span>
-                    </div>
-                    <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-[11px] text-[#89b4d9]">
-                      <span>{t(lang, 'rain1h')}</span>
-                      <span dir="ltr" className="num">
-                        {formatNumber(activeIsland.mmsArea.current.rain_1h, 1)} mm
+                      <span className="text-[10px] text-[#89b4d9]">
+                        {t(lang, 'rain1h')}{' '}
+                        <span dir="ltr" className="num">
+                          {formatNumber(activeIsland.mmsArea.current.rain_1h, 1)} mm
+                        </span>
                       </span>
                     </div>
                   </div>
@@ -433,121 +438,179 @@ export function WeatherView({ kaani, met, lang, speedUnit, userLocation }: Weath
               )}
             </div>
 
-            {/* 5-Day Cyclone Peak Gusts & Rain */}
-            {scopedKaani.point && scopedKaani.point.daily.length > 0 && (
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-                  <div className="flex flex-wrap items-baseline gap-2">
+            {/* 5-Day Cyclone Peak Gusts & Rain — compact table */}
+            {scopedDaily.length > 0 && (
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     <h3 className="font-semibold text-[#c9d1d9]">{t(lang, 'fiveDayOpenMeteo')}</h3>
                     {scopedKaani.isNearest && (
                       <span className="inline-flex items-baseline gap-1 text-[11px] text-[#7d8590]">
                         <span>{t(lang, 'nearestStation')}:</span>
-                        <span className="font-sans">{scopedKaani.point.name}</span>
+                        <span className="font-sans">{scopedKaani.point?.name}</span>
                       </span>
                     )}
                   </div>
-                  <span className="inline-flex items-baseline gap-1.5 text-[11px] text-[#7d8590]">
-                    <span>{t(lang, 'total')}</span>
-                    <span dir="ltr" className="num">
-                      {formatNumber(
-                        scopedKaani.point.daily.reduce(
-                          (s, d) => s + (d.precipitation_sum_mm ?? 0),
-                          0,
-                        ),
-                        1,
-                      )}{' '}
-                      mm
+                  <span className="inline-flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[11px] text-[#7d8590]">
+                    <span className="inline-flex items-baseline gap-1">
+                      <span>{t(lang, 'peak')}</span>
+                      <span dir="ltr" className="num font-medium text-[#e6e9ee]">
+                        {formatSpeed(peakGust, speedUnit, 0)} {speedUnitLabel(speedUnit)}
+                      </span>
+                    </span>
+                    <span className="inline-flex items-baseline gap-1">
+                      <span>{t(lang, 'total')}</span>
+                      <span dir="ltr" className="num font-medium text-[#89b4d9]">
+                        {formatNumber(totalRain, 1)} mm
+                      </span>
                     </span>
                   </span>
                 </div>
-                <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
-                  {scopedKaani.point.daily.map((d) => {
-                    const g = d.wind_gust_max_mph ?? 0;
-                    const r = d.precipitation_sum_mm ?? 0;
-                    const hPct = Math.max(14, Math.min(100, (g / 65) * 100));
-                    return (
+
+                <div className="overflow-hidden rounded-md border border-[#20252f] bg-[#0f1217]">
+                  <div className="grid grid-cols-[3.75rem_repeat(5,minmax(0,1fr))]">
+                    <div className="px-2 py-1" aria-hidden="true" />
+                    {scopedDaily.map((d) => (
                       <div
-                        key={d.date}
-                        className="rounded border border-[#20252f] bg-[#0f1217] p-2 flex flex-col items-center justify-end gap-1"
+                        key={`date-${d.date}`}
+                        dir="ltr"
+                        className="num border-s border-[#1b2029] px-1 py-1 text-center text-[10px] text-[#7d8590]"
                       >
-                        <div className="text-[11px] font-medium text-[#e6e9ee]">
-                          <span dir="ltr" className="num">
-                            {formatSpeed(g, speedUnit, 0)}
-                            <span className="hidden sm:inline text-[10px] text-[#7d8590]">
-                              {' '}
-                              {speedUnitLabel(speedUnit)}
-                            </span>
-                          </span>
-                        </div>
-                        <div className="w-full h-12 flex items-end justify-center">
-                          <div
-                            className={`w-3.5 rounded-t-sm ${
-                              g >= 45
-                                ? 'bg-[#d94848]'
-                                : g >= 30
-                                  ? 'bg-[#d97736]'
-                                  : 'bg-[#5c8fb8]'
-                            }`}
-                            style={{ height: `${hPct}%` }}
-                          />
-                        </div>
-                        <div className="text-[10px] text-[#89b4d9]">
-                          <span dir="ltr" className="num">
-                            {formatNumber(r, 1)}mm
-                          </span>
-                        </div>
-                        <div className="text-[10px] text-[#7d8590]">
-                          <span dir="ltr" className="num">
-                            Dec {d.date ? Number(d.date.slice(8)) : '—'}
-                          </span>
-                        </div>
+                        {d.date ? `Dec ${Number(d.date.slice(8))}` : '—'}
                       </div>
-                    );
-                  })}
+                    ))}
+
+                    <div className="flex flex-wrap items-baseline gap-x-1 border-t border-[#1b2029] px-2 py-1 text-[10px] text-[#8b949e]">
+                      <span>{t(lang, 'gust')}</span>
+                      <span className="text-[9px] text-[#6e7681]">
+                        {speedUnitLabel(speedUnit)}
+                      </span>
+                    </div>
+                    {scopedDaily.map((d) => {
+                      const g = d.wind_gust_max_mph ?? 0;
+                      const hPct = Math.max(4, Math.min(100, (g / 65) * 100));
+                      const color = g >= 45 ? '#e07a7a' : g >= 30 ? '#e8a15c' : '#89b4d9';
+                      return (
+                        <div
+                          key={`gust-${d.date}`}
+                          className="border-s border-t border-[#1b2029] px-1.5 py-1 text-center"
+                        >
+                          <div
+                            dir="ltr"
+                            className="num text-[11px] font-semibold"
+                            style={{ color }}
+                          >
+                            {formatSpeed(g, speedUnit, 0)}
+                          </div>
+                          <div className="mt-1 h-0.5 w-full overflow-hidden rounded-full bg-[#1b2029]">
+                            <div
+                              className="h-full rounded-full"
+                              style={{ width: `${hPct}%`, backgroundColor: color }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    <div className="flex flex-wrap items-baseline gap-x-1 border-t border-[#1b2029] px-2 py-1 text-[10px] text-[#8b949e]">
+                      <span>{t(lang, 'rain')}</span>
+                      <span className="text-[9px] text-[#6e7681]">mm</span>
+                    </div>
+                    {scopedDaily.map((d) => (
+                      <div
+                        key={`rain-${d.date}`}
+                        dir="ltr"
+                        className="num border-s border-t border-[#1b2029] px-1 py-1 text-center text-[11px] text-[#89b4d9]"
+                      >
+                        {formatNumber(d.precipitation_sum_mm ?? 0, 1)}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             )}
 
-            {/* 3-Hourly MMS Forecast */}
-            {activeIsland.mmsArea && activeIsland.mmsArea.hourly.length > 0 && (
-              <div className="space-y-2">
+            {/* 3-Hourly MMS Forecast — compact scrolling table */}
+            {hourlyForecast.length > 0 && (
+              <div className="space-y-1.5">
                 <h3 className="text-xs font-semibold text-[#c9d1d9]">{t(lang, 'hourlyMms')}</h3>
-                <div className="flex overflow-x-auto divide-x divide-[#242933] rtl:divide-x-reverse border border-[#242933] rounded-md bg-[#0f1217]">
-                  {activeIsland.mmsArea.hourly.slice(0, 12).map((h, idx) => (
-                    <div
-                      key={`${h.timestamp}-${idx}`}
-                      className="min-w-[96px] p-2.5 space-y-1 shrink-0"
-                    >
-                      <div className="text-xs font-semibold text-[#e6e9ee]">
-                        <span dir="ltr" className="num">
-                          {h.time || formatMvtTime(h.timestamp)}
-                        </span>
+                <div className="overflow-x-auto rounded-md border border-[#242933] bg-[#0f1217]">
+                  <div
+                    className="grid w-max"
+                    style={{
+                      gridTemplateColumns: `4.5rem repeat(${hourlyForecast.length}, 4.75rem)`,
+                    }}
+                  >
+                    {/* Time header */}
+                    <div className="sticky start-0 z-10 bg-[#13161b] px-2 py-1" aria-hidden="true" />
+                    {hourlyForecast.map((h, idx) => (
+                      <div
+                        key={`time-${h.timestamp}-${idx}`}
+                        dir="ltr"
+                        className="num border-s border-[#1b2029] px-1 py-1 text-center text-[10px] font-semibold text-[#e6e9ee]"
+                      >
+                        {h.time || formatMvtTime(h.timestamp)}
                       </div>
-                      <div className="text-[11px] text-[#7d8590] truncate font-sans">
+                    ))}
+
+                    {/* Conditions */}
+                    <div className="sticky start-0 z-10 border-t border-[#20252f] bg-[#13161b] px-2 py-1 text-[10px] text-[#7d8590]">
+                      {t(lang, 'weather')}
+                    </div>
+                    {hourlyForecast.map((h, idx) => (
+                      <div
+                        key={`desc-${h.timestamp}-${idx}`}
+                        title={h.description ?? undefined}
+                        className="truncate border-s border-t border-[#1b2029] px-1.5 py-1 text-center text-[10px] text-[#7d8590] font-sans"
+                      >
                         {h.description || '—'}
                       </div>
-                      <div className="text-sm font-semibold text-white">
-                        <span dir="ltr" className="num">
-                          {formatNumber(h.temperature, 0)}°C
-                        </span>
-                      </div>
-                      <div className="text-[11px] text-[#8b949e]">
-                        <span dir="ltr" className="inline-flex items-center gap-1 num">
-                          {formatSpeed(h.wind_speed, speedUnit, 1)}
-                          <WindArrow
-                            deg={h.wind_direction}
-                            className="h-2.5 w-2.5 text-[#89b4d9]"
-                          />
-                          {degToCompass(h.wind_direction)}
-                        </span>
-                      </div>
-                      <div className="text-[11px] text-[#89b4d9]">
-                        <span dir="ltr" className="num">
-                          {h.rain_probability ?? 0}% · {formatNumber(h.rain, 1)}mm
-                        </span>
-                      </div>
+                    ))}
+
+                    {/* Temperature */}
+                    <div className="sticky start-0 z-10 border-t border-[#20252f] bg-[#13161b] px-2 py-1 text-[10px] text-[#7d8590]">
+                      {t(lang, 'temperature')}
                     </div>
-                  ))}
+                    {hourlyForecast.map((h, idx) => (
+                      <div
+                        key={`temp-${h.timestamp}-${idx}`}
+                        dir="ltr"
+                        className="num border-s border-t border-[#1b2029] px-1 py-1 text-center text-[12px] font-semibold text-white"
+                      >
+                        {formatNumber(h.temperature, 0)}°C
+                      </div>
+                    ))}
+
+                    {/* Wind */}
+                    <div className="sticky start-0 z-10 border-t border-[#20252f] bg-[#13161b] px-2 py-1 text-[10px] text-[#7d8590]">
+                      {t(lang, 'wind')}
+                    </div>
+                    {hourlyForecast.map((h, idx) => (
+                      <div
+                        key={`wind-${h.timestamp}-${idx}`}
+                        dir="ltr"
+                        className="num flex items-center justify-center gap-1 border-s border-t border-[#1b2029] px-1 py-1 text-center text-[10px] text-[#8b949e]"
+                      >
+                        {formatSpeed(h.wind_speed, speedUnit, 1)}
+                        <WindArrow deg={h.wind_direction} className="h-2.5 w-2.5 text-[#89b4d9]" />
+                        {degToCompass(h.wind_direction)}
+                      </div>
+                    ))}
+
+                    {/* Rain */}
+                    <div className="sticky start-0 z-10 border-t border-[#20252f] bg-[#13161b] px-2 py-1 text-[10px] text-[#7d8590]">
+                      {t(lang, 'rain')}
+                    </div>
+                    {hourlyForecast.map((h, idx) => (
+                      <div
+                        key={`rain-${h.timestamp}-${idx}`}
+                        dir="ltr"
+                        className="num border-s border-t border-[#1b2029] px-1 py-1 text-center text-[10px] text-[#89b4d9]"
+                      >
+                        {h.rain_probability ?? 0}% · {formatNumber(h.rain, 1)}mm
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             )}

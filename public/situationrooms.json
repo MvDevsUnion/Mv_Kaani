@@ -57,5 +57,12 @@
     "url": "https://yoz.lol/thoofaan",
     "description": "Searchable wind map with forecast, gusts and street-level peaks, colour-coded from calm to dangerous. Made by yoz.lol.",
     "category": "wind"
+  },
+  {
+    "id": "met-viber",
+    "name": "MET Maldives — Viber Community",
+    "url": "https://invite.viber.com?g2=AQB4%2B0x3Qq9Ly0iOF2vic7TL7Tp23tqM7mrvVTJHc80tdA1u04DYYvAS1ZtjTaiu",
+    "description": "Official weather, earthquake and tsunami info, and alerts from the Maldives Meteorological Service on Viber.",
+    "category": "official"
   }
 ]

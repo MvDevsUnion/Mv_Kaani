@@ -40,6 +40,9 @@ const YOUTUBE_RELOAD_AFTER_PAUSE_MS = 15_000;
 // this long, and reappear if their photo loads.
 const OFFLINE_RECHECK_MS = 5 * 60_000;
 const SNAPSHOT_FAILURES_TO_HIDE = 2;
+// Show a capped set of cameras on every screen; the rest expand on demand
+const MOBILE_STREAM_LIMIT = 4;
+const DESKTOP_STREAM_LIMIT = 6;
 
 function readLowData(): boolean {
   try {
@@ -820,10 +823,26 @@ export function LiveStreamsSection({ lang, islandName, atollCode }: LiveStreamsS
     [streams, offline],
   );
 
+  // Show the first few cameras on every screen size and expand on demand
+  const [showAllStreams, setShowAllStreams] = useState(false);
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches,
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const onChange = () => setIsMobile(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const streamLimit = isMobile ? MOBILE_STREAM_LIMIT : DESKTOP_STREAM_LIMIT;
+  const shownStreams = showAllStreams ? visibleStreams : visibleStreams.slice(0, streamLimit);
+
   if (!visibleStreams.length) return null;
 
   return (
-    <section className="surface rounded-lg p-4 space-y-3">
+    <section className="rounded-lg bg-[#13161b] p-4 space-y-3">
       <div className="flex items-center justify-between gap-3">
         <h3 className="inline-flex items-center gap-2 text-sm font-semibold text-[#f1f3f5]">
           <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" aria-hidden="true" />
@@ -846,7 +865,7 @@ export function LiveStreamsSection({ lang, islandName, atollCode }: LiveStreamsS
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {visibleStreams.map((stream) => (
+        {shownStreams.map((stream) => (
           <StreamCard
             key={stream.id}
             stream={stream}
@@ -858,6 +877,19 @@ export function LiveStreamsSection({ lang, islandName, atollCode }: LiveStreamsS
           />
         ))}
       </div>
+
+      {visibleStreams.length > streamLimit && (
+        <button
+          type="button"
+          onClick={() => setShowAllStreams((open) => !open)}
+          aria-expanded={showAllStreams}
+          className="w-full rounded-md border border-[#242933] bg-[#13161b] px-3 py-2 text-xs font-medium text-[#c9d1d9] hover:border-[#343c4a] hover:text-white transition cursor-pointer"
+        >
+          {showAllStreams
+            ? t(lang, 'showFewerCameras')
+            : `${t(lang, 'showAllCameras')} (${visibleStreams.length})`}
+        </button>
+      )}
     </section>
   );
 }
