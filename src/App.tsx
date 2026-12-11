@@ -47,6 +47,7 @@ import { formatMvtTime, formatRelativeTime } from './utils/format';
 import { defaultStormDay, mvtDayProgress, trackFixTimeMs } from './utils/stormClock';
 import { t } from './utils/i18n';
 import { useUserLocation } from './utils/location';
+import { newestReports } from './utils/reports';
 
 // Every section is on one scrolling page, in this order; the bottom nav jumps between them
 type SectionId = 'overview' | 'weather' | 'services' | 'news';
@@ -92,7 +93,8 @@ function scrollToElement(id: string, behavior: ScrollBehavior) {
 // Last good API snapshot, so the app paints instantly and still works with no connection
 const SNAPSHOT_KEY = 'mv-kaani-snapshot-v1';
 
-// The reports endpoint returns the full approved archive; the overview rail only needs the newest
+// The reports endpoint returns the full approved archive, sorted by upload time; the overview rail keeps the
+// newest by when they happened, so footage uploaded late doesn't jump the queue
 const REPORT_RAIL_LIMIT = 12;
 
 // Hidden for now; flip this back on to show the severity timeline again
@@ -202,7 +204,10 @@ export default function App() {
   const [kaani, setKaani] = useState<KaaniResponse | null>(initialSnapshot.kaani ?? null);
   const [met, setMet] = useState<MetResponse | null>(initialSnapshot.met ?? null);
   const [latestTweets, setLatestTweets] = useState<TweetItem[]>(initialSnapshot.tweets ?? []);
-  const [reports, setReports] = useState<ReportItem[]>(initialSnapshot.reports ?? []);
+  // Sorted again because a snapshot saved by an older version is in upload order
+  const [reports, setReports] = useState<ReportItem[]>(() =>
+    newestReports(initialSnapshot.reports ?? [], REPORT_RAIL_LIMIT),
+  );
   const [hotlines, setHotlines] = useState<Hotline[]>(initialSnapshot.hotlines ?? []);
   const [sims, setSims] = useState<Sim[]>(initialSnapshot.sims ?? []);
   const [situationRooms, setSituationRooms] = useState<Sim[]>(
@@ -471,7 +476,7 @@ export default function App() {
           'reports',
           REQUESTS_REFRESH_MS,
           api.getReports,
-          (r) => r.reports.slice(0, REPORT_RAIL_LIMIT),
+          (r) => newestReports(r.reports, REPORT_RAIL_LIMIT),
           setReports,
         ),
         refresh(
@@ -887,7 +892,7 @@ export default function App() {
                 </div>
               </section>
 
-              <ReportsRail reports={reports} lang={lang} onOpenImage={openLightbox} />
+              <ReportsRail reports={reports} lang={lang} />
 
               <ErrorBoundary fallbackTitle="Map temporarily unavailable">
                 <CycloneTrackMap

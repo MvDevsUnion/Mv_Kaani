@@ -1,82 +1,18 @@
-import { memo, useEffect, useRef, useState } from 'react';
-import {
-  ChevronLeft,
-  ChevronRight,
-  ExternalLink,
-  Image as ImageIcon,
-  MapPin,
-  Play,
-  X,
-} from 'lucide-react';
+import { memo, useCallback, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, ExternalLink, Image as ImageIcon, MapPin, Play } from 'lucide-react';
 import type { LangMode, ReportItem } from '../types/api';
 import { formatMvtTime, formatRelativeTime, isThaanaText } from '../utils/format';
 import { t } from '../utils/i18n';
-
-function cleanDescription(raw: string | null): string {
-  return (raw ?? '')
-    .replace(/https?:\/\/\S+/gi, '')
-    .replace(/\s+/g, ' ')
-    .replace(/\s*Source:\s*$/i, '')
-    .trim();
-}
-
-// Report prose is a mix of Thaana and English; pick the font by whichever script dominates.
-function mostlyThaana(text: string): boolean {
-  const thaana = (text.match(/[\u0780-\u07BF]/g) ?? []).length;
-  const latin = (text.match(/[A-Za-z]/g) ?? []).length;
-  return thaana > latin;
-}
-
-function reportPlace(report: ReportItem): string {
-  return (
-    report.place_note?.trim() ||
-    [report.atoll_name, report.island_name].filter(Boolean).join(' · ') ||
-    report.island_name ||
-    report.atoll_name ||
-    '—'
-  );
-}
-
-function categoryLabel(category: string | null, lang: LangMode): string | null {
-  switch (category) {
-    case 'flooding':
-      return t(lang, 'reportFlooding');
-    case 'tree_damage':
-      return t(lang, 'reportTreeDamage');
-    case 'vessel_damage':
-      return t(lang, 'reportVesselDamage');
-    case 'other':
-      return t(lang, 'reportOther');
-    default:
-      return null;
-  }
-}
-
-function severityBadge(
-  severity: string | null,
-  lang: LangMode,
-): { label: string; className: string } | null {
-  switch (severity) {
-    case 'minor':
-      return {
-        label: t(lang, 'reportMinor'),
-        className: 'border-[#5c8fb8]/40 bg-[#5c8fb8]/15 text-[#a9cbe8]',
-      };
-    case 'moderate':
-      return {
-        label: t(lang, 'reportModerate'),
-        className: 'border-[#c99b32]/40 bg-[#c99b32]/15 text-[#e0b853]',
-      };
-    case 'major':
-    case 'severe':
-      return {
-        label: t(lang, 'reportMajor'),
-        className: 'border-[#d94848]/40 bg-[#d94848]/15 text-[#f28b8b]',
-      };
-    default:
-      return null;
-  }
-}
+import {
+  mostlyThaana,
+  reportCategories,
+  reportConditions,
+  reportDescription,
+  reportPlace,
+  reportTime,
+} from '../utils/reports';
+import { ConditionIcon, PlaceName, ReportStatus } from './ReportParts';
+import { ReportViewer } from './ReportViewer';
 
 function ReportCard({
   report,
@@ -87,23 +23,23 @@ function ReportCard({
   lang: LangMode;
   onOpen: () => void;
 }) {
-  const photos = report.photos ?? [];
-  const videos = report.videos ?? [];
-  const cover = photos[0];
-  const place = reportPlace(report);
-  const description = cleanDescription(report.description);
-  const when = report.taken_at ?? report.created_at;
-  const category = categoryLabel(report.category, lang);
-  const severity = severityBadge(report.severity, lang);
-  const placeIsDv = isThaanaText(place);
+  const cover = report.photos?.[0];
+  const hasVideo = (report.videos?.length ?? 0) > 0;
+  const place = reportPlace(report, lang);
+  const time = reportTime(report);
+  const relative = time ? formatRelativeTime(time.iso) : null;
+  const category = reportCategories(report, lang)[0];
+  const description = reportDescription(report);
   const descIsDv = mostlyThaana(description);
+  // With no description to show, what the reporter saw takes its place
+  const conditions = description ? [] : reportConditions(report, lang).slice(0, 3);
 
   return (
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`${t(lang, 'reportDetails')} — ${report.ref ?? report.id}`}
-      className="surface rounded-lg overflow-hidden flex flex-col w-[86vw] max-w-[320px] sm:max-w-[340px] shrink-0 snap-start text-start cursor-pointer hover:border-[#343c4a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#89b4d9] transition"
+      aria-label={`${[place.text, relative].filter(Boolean).join(', ')} — ${t(lang, 'reportDetails')}`}
+      className="surface relative rounded-lg overflow-hidden flex flex-col w-[86vw] max-w-[320px] sm:max-w-[340px] shrink-0 snap-start text-start cursor-pointer hover:border-[#343c4a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#89b4d9] transition"
     >
       <div className="relative h-44 sm:h-48 bg-[#0c1016] overflow-hidden">
         {cover ? (
@@ -124,7 +60,7 @@ function ReportCard({
           ) : (
             <span />
           )}
-          {videos.length > 0 && (
+          {hasVideo && (
             <span className="inline-flex items-center gap-1 rounded border border-white/15 bg-black/55 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
               <Play className="h-2.5 w-2.5 fill-current" />
               {t(lang, 'reportVideo')}
@@ -138,32 +74,31 @@ function ReportCard({
               {report.ref}
             </span>
           )}
-          <span
-            dir="ltr"
-            className="num text-[#c9d1d9]"
-            title={formatMvtTime(when, { withDate: true })}
-          >
-            {formatRelativeTime(when)}
-          </span>
+          {time && relative && (
+            <span
+              dir="ltr"
+              className="num text-[#c9d1d9]"
+              title={formatMvtTime(time.iso, { withDate: true })}
+            >
+              {relative}
+            </span>
+          )}
         </div>
       </div>
 
       <div className="p-3 flex flex-1 flex-col gap-1.5">
         <div className="flex items-start gap-1.5 min-w-0">
           <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#7d8590]" />
+          {/* The line's own direction, so a long name is cut at its end on the Dhivehi page too */}
           <span
-            dir={placeIsDv ? 'rtl' : 'ltr'}
-            className={`truncate font-medium ${
-              placeIsDv
-                ? 'font-dv text-[14px] text-[#e6e9ee]'
-                : 'font-sans text-[13px] text-[#e6e9ee]'
-            }`}
+            dir={isThaanaText(place.name) ? 'rtl' : 'ltr'}
+            className="truncate font-sans text-[13px] font-medium text-[#e6e9ee]"
           >
-            {place}
+            <PlaceName place={place} showAtoll />
           </span>
         </div>
 
-        {description && (
+        {description ? (
           <p
             dir={descIsDv ? 'rtl' : 'ltr'}
             className={`line-clamp-3 break-words ${
@@ -174,20 +109,28 @@ function ReportCard({
           >
             {description}
           </p>
+        ) : (
+          conditions.length > 0 && (
+            <span className="flex flex-wrap gap-1.5 text-[11px] font-medium text-[#d0d7de]">
+              {conditions.map((condition) => (
+                <span
+                  key={condition.key}
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-[#2a313e] bg-[#1a1f27] px-2 py-0.5"
+                >
+                  <ConditionIcon kind={condition.icon} className="h-3.5 w-3.5 shrink-0 text-[#8b949e]" />
+                  <span className={condition.numeric ? 'num' : undefined}>{condition.value}</span>
+                </span>
+              ))}
+            </span>
+          )
         )}
 
-        <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-          {severity ? (
-            <span
-              className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${severity.className}`}
-            >
-              {severity.label}
-            </span>
-          ) : (
-            <span />
-          )}
+        <div className="mt-auto flex items-center gap-2 pt-1">
+          <span className="text-[11px] font-medium">
+            <ReportStatus report={report} lang={lang} iconClassName="h-2.5 w-2.5" />
+          </span>
           {report.credit && (
-            <span className="truncate font-sans text-[10px] text-[#7d8590]">{report.credit}</span>
+            <span className="ms-auto truncate font-sans text-[10px] text-[#7d8590]">{report.credit}</span>
           )}
         </div>
       </div>
@@ -195,198 +138,17 @@ function ReportCard({
   );
 }
 
-function ReportModal({
-  report,
-  lang,
-  onOpenImage,
-  onClose,
-}: {
-  report: ReportItem;
-  lang: LangMode;
-  onOpenImage?: (images: string[], index: number) => void;
-  onClose: () => void;
-}) {
-  const photos = report.photos ?? [];
-  const videos = report.videos ?? [];
-  const place = reportPlace(report);
-  const description = cleanDescription(report.description);
-  const when = report.taken_at ?? report.created_at;
-  const category = categoryLabel(report.category, lang);
-  const severity = severityBadge(report.severity, lang);
-  const descriptionIsDv = mostlyThaana(description);
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
-
-  const openImage = (index: number) => {
-    if (!onOpenImage) return;
-    onOpenImage(photos, index);
-    onClose();
-  };
-
-  const sourceUrl = report.source_url ?? report.archive_url;
-
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={t(lang, 'reportDetails')}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
-      onClick={onClose}
-    >
-      <div
-        className="surface w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-lg"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-[#242933] bg-[#13161b] px-4 py-3">
-          <span dir="ltr" className="min-w-0 truncate font-sans text-xs font-medium text-[#c9d1d9]">
-            {report.ref ?? t(lang, 'reportDetails')}
-          </span>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t(lang, 'close')}
-            className="rounded p-1 text-[#7d8590] hover:bg-[#1f242e] hover:text-white cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="space-y-4 p-4">
-          {videos.length > 0 ? (
-            <video
-              src={videos[0]}
-              poster={photos[0]}
-              controls
-              playsInline
-              className="w-full rounded border border-[#242933] bg-black"
-            />
-          ) : photos.length > 0 ? (
-            <button
-              type="button"
-              onClick={() => openImage(0)}
-              className="block w-full overflow-hidden rounded border border-[#242933] bg-[#0c1016] cursor-zoom-in"
-            >
-              <img
-                src={photos[0]}
-                alt=""
-                loading="lazy"
-                className="w-full max-h-[50vh] object-contain"
-              />
-            </button>
-          ) : null}
-
-          {photos.length > 1 && (
-            <div className="grid grid-cols-4 gap-1.5">
-              {photos.slice(1).map((src, index) => (
-                <button
-                  key={`${src}-${index}`}
-                  type="button"
-                  onClick={() => openImage(index + 1)}
-                  className="overflow-hidden rounded border border-[#242933] bg-[#0c1016] cursor-zoom-in"
-                >
-                  <img
-                    src={src}
-                    alt=""
-                    loading="lazy"
-                    className="aspect-square w-full object-cover"
-                  />
-                </button>
-              ))}
-            </div>
-          )}
-
-          <div className="space-y-1">
-            <h3
-              dir={isThaanaText(place) ? 'rtl' : 'ltr'}
-              className={`font-semibold text-[#f1f3f5] ${
-                isThaanaText(place) ? 'font-dv text-lg' : 'font-sans text-base'
-              }`}
-            >
-              {place}
-            </h3>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#8b949e]">
-              {report.atoll_name && <span>{report.atoll_name}</span>}
-              {when && (
-                <span dir="ltr" className="num">
-                  {t(lang, 'reportedAt')} {formatMvtTime(when, { withDate: true })}
-                </span>
-              )}
-            </div>
-          </div>
-
-          {(category || severity) && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              {category && (
-                <span className="rounded border border-[#343c4a] bg-[#1a1f27] px-2 py-0.5 text-[11px] font-medium text-[#c9d1d9]">
-                  {category}
-                </span>
-              )}
-              {severity && (
-                <span
-                  className={`rounded border px-2 py-0.5 text-[11px] font-medium ${severity.className}`}
-                >
-                  {severity.label}
-                </span>
-              )}
-            </div>
-          )}
-
-          {description && (
-            <p
-              dir={descriptionIsDv ? 'rtl' : 'ltr'}
-              className={`whitespace-pre-line break-words ${
-                descriptionIsDv
-                  ? 'font-dv text-[16px] text-[#e6e9ee]'
-                  : 'font-sans text-[14px] leading-relaxed text-[#d0d7de]'
-              }`}
-            >
-              {description}
-            </p>
-          )}
-
-          <div className="flex items-center justify-between gap-2 border-t border-[#242933] pt-3">
-            {report.credit ? (
-              <span className="min-w-0 truncate text-[11px] text-[#7d8590]">{report.credit}</span>
-            ) : (
-              <span />
-            )}
-            {sourceUrl && (
-              <a
-                href={sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex shrink-0 items-center gap-1.5 rounded bg-[#f1f3f5] px-3 py-1.5 text-xs font-semibold text-[#0d0f12] hover:bg-white transition"
-              >
-                {t(lang, 'openOriginal')}
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export const ReportsRail = memo(function ReportsRail({
   reports,
   lang,
-  onOpenImage,
 }: {
   reports: ReportItem[];
   lang: LangMode;
-  onOpenImage?: (images: string[], index: number) => void;
 }) {
   const railRef = useRef<HTMLDivElement | null>(null);
-  const [active, setActive] = useState<ReportItem | null>(null);
+  // The list is copied when the pop-up opens, so a refresh in the background can't shift it mid-view
+  const [viewer, setViewer] = useState<{ list: ReportItem[]; index: number } | null>(null);
+  const closeViewer = useCallback(() => setViewer(null), []);
 
   const scrollRail = (direction: -1 | 1) => {
     const el = railRef.current;
@@ -397,7 +159,9 @@ export const ReportsRail = memo(function ReportsRail({
     el.scrollBy({ left: direction * (rtl ? -1 : 1) * amount, behavior: 'smooth' });
   };
 
-  if (!reports.length) return null;
+  // An open pop-up keeps its own copy of the list, so a refresh that comes back empty doesn't close it, and
+  // it can't reappear by itself later
+  if (!reports.length && !viewer) return null;
 
   return (
     <section className="space-y-3">
@@ -427,12 +191,12 @@ export const ReportsRail = memo(function ReportsRail({
         ref={railRef}
         className="flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1"
       >
-        {reports.map((report) => (
+        {reports.map((report, index) => (
           <ReportCard
             key={report.id}
             report={report}
             lang={lang}
-            onOpen={() => setActive(report)}
+            onOpen={() => setViewer({ list: reports, index })}
           />
         ))}
       </div>
@@ -463,12 +227,12 @@ export const ReportsRail = memo(function ReportsRail({
         </a>
       </p>
 
-      {active && (
-        <ReportModal
-          report={active}
+      {viewer && (
+        <ReportViewer
+          reports={viewer.list}
+          startIndex={viewer.index}
           lang={lang}
-          onOpenImage={onOpenImage}
-          onClose={() => setActive(null)}
+          onClose={closeViewer}
         />
       )}
     </section>
