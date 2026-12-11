@@ -100,10 +100,8 @@ export function VolunteerBanner({
   const requestsRailRef = useRef<HTMLDivElement | null>(null);
 
   const hasOpen = requests.length > 0;
-  // Closed requests aren't shown, but having some means Island Hero answered, so the banner can say none are open
-  const hasRequestData = hasOpen || resolvedRequests.length > 0;
 
-  if (!volunteers.length && !hasRequestData) return null;
+  if (!volunteers.length && !hasOpen) return null;
 
   // Swipe the request rail by one card (handles RTL scroll direction)
   const scrollRequestsRail = (direction: -1 | 1) => {
@@ -138,135 +136,119 @@ export function VolunteerBanner({
         </div>
       </div>
 
-      {hasRequestData && (
+      {hasOpen && (
         <div className="space-y-2">
-          {/* min-h-7 is the arrow buttons' height, so the heading stays put when they're hidden */}
-          <div className="flex items-center justify-between gap-2 min-h-7">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-baseline gap-1.5 min-w-0">
               <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[#9aa4b2]">
                 {t(lang, 'helpRequests')}
               </h3>
-              {hasOpen && (
-                <span className="num text-[11px] text-[#7d8590]">{requests.length}</span>
-              )}
+              <span className="num text-[11px] text-[#7d8590]">{requests.length}</span>
               {resolvedRequests.length > 0 && (
                 <span className="text-[10px] text-[#6e7681]">
                   · {resolvedRequests.length} {t(lang, 'resolved')}
                 </span>
               )}
             </div>
-            {hasOpen && (
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    scrollRequestsRail(-1);
-                  }}
-                  aria-label={t(lang, 'previous')}
-                  className="rounded border border-[#242933] bg-[#13161b] p-1.5 text-[#8b949e] hover:text-white transition cursor-pointer"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5 rtl:rotate-180" />
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    scrollRequestsRail(1);
-                  }}
-                  aria-label={t(lang, 'next')}
-                  className="rounded border border-[#242933] bg-[#13161b] p-1.5 text-[#8b949e] hover:text-white transition cursor-pointer"
-                >
-                  <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
-                </button>
-              </div>
-            )}
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  scrollRequestsRail(-1);
+                }}
+                aria-label={t(lang, 'previous')}
+                className="rounded border border-[#242933] bg-[#13161b] p-1.5 text-[#8b949e] hover:text-white transition cursor-pointer"
+              >
+                <ChevronLeft className="h-3.5 w-3.5 rtl:rotate-180" />
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  scrollRequestsRail(1);
+                }}
+                aria-label={t(lang, 'next')}
+                className="rounded border border-[#242933] bg-[#13161b] p-1.5 text-[#8b949e] hover:text-white transition cursor-pointer"
+              >
+                <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
+              </button>
+            </div>
           </div>
 
-          {/* As tall as a plain request card (one line of text, no note), so the empty space still reads as where requests go. The pb-1 wrapper matches the padding under the cards row */}
-          {!hasOpen && (
-            <div className="pb-1">
-              <div className="w-full min-h-[130px] rounded border border-[#242933] bg-[#0f1217] p-3 flex items-center justify-center text-center">
-                <p className="text-[11px] text-[#7d8590]">{t(lang, 'noOpenRequests')}</p>
-              </div>
-            </div>
-          )}
+          <div
+            ref={requestsRailRef}
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+            className="flex gap-2.5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1"
+          >
+            {requests.map((r) => {
+              const isDone = requestStatusKind(r.status) === 'done';
+              const eventMs = (isDone ? r.doneAt : r.acceptedAt) ?? r.createdAt;
+              return (
+                <a
+                  key={`${r.code}-${r.createdAt ?? ''}`}
+                  href={`https://islandhero.org/r/${encodeURIComponent(r.code)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="group w-[78vw] max-w-[300px] sm:max-w-[340px] shrink-0 snap-start rounded border border-[#242933] bg-[#0f1217] p-3 flex flex-col gap-2 min-w-0 hover:border-[#343c4a] hover:bg-[#13161b] transition"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1 min-w-0">
+                      <span dir="ltr" className="num text-[11px] font-medium text-[#7d8590]">
+                        {r.code}
+                      </span>
+                      <ExternalLink className="h-3 w-3 shrink-0 text-[#6e7681] group-hover:text-[#d0d7de] transition" />
+                    </span>
+                    <span className={requestStatusStyle(r.status)}>
+                      {requestStatusLabel(r.status, lang)}
+                    </span>
+                  </div>
 
-          {hasOpen && (
-            <div
-              ref={requestsRailRef}
-              onClick={(e) => e.stopPropagation()}
-              onKeyDown={(e) => e.stopPropagation()}
-              className="flex gap-2.5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1"
-            >
-              {requests.map((r) => {
-                const isDone = requestStatusKind(r.status) === 'done';
-                const eventMs = (isDone ? r.doneAt : r.acceptedAt) ?? r.createdAt;
-                return (
-                  <a
-                    key={`${r.code}-${r.createdAt ?? ''}`}
-                    href={`https://islandhero.org/r/${encodeURIComponent(r.code)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                    className="group w-[78vw] max-w-[300px] sm:max-w-[340px] shrink-0 snap-start rounded border border-[#242933] bg-[#0f1217] p-3 flex flex-col gap-2 min-w-0 hover:border-[#343c4a] hover:bg-[#13161b] transition"
-                  >
-                    <div className="flex items-center justify-between gap-2">
+                  <p dir="auto" className="text-xs text-[#f1f3f5] leading-snug">
+                    {r.text}
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#8b949e]">
+                    {r.area && (
                       <span className="inline-flex items-center gap-1 min-w-0">
-                        <span dir="ltr" className="num text-[11px] font-medium text-[#7d8590]">
-                          {r.code}
-                        </span>
-                        <ExternalLink className="h-3 w-3 shrink-0 text-[#6e7681] group-hover:text-[#d0d7de] transition" />
+                        <MapPin className="h-3 w-3 shrink-0 text-[#6e7681]" />
+                        <span className="truncate">{r.area}</span>
                       </span>
-                      <span className={requestStatusStyle(r.status)}>
-                        {requestStatusLabel(r.status, lang)}
-                      </span>
-                    </div>
-
-                    <p dir="auto" className="text-xs text-[#f1f3f5] leading-snug">
-                      {r.text}
-                    </p>
-
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#8b949e]">
-                      {r.area && (
-                        <span className="inline-flex items-center gap-1 min-w-0">
-                          <MapPin className="h-3 w-3 shrink-0 text-[#6e7681]" />
-                          <span className="truncate">{r.area}</span>
-                        </span>
-                      )}
-                      {r.category && (
-                        <span className="inline-flex items-center gap-1 min-w-0">
-                          <Tag className="h-3 w-3 shrink-0 text-[#6e7681]" />
-                          <span className="truncate">{formatCategory(r.category)}</span>
-                        </span>
-                      )}
-                    </div>
-
-                    {r.outcomeNote && (
-                      <p className="text-[11px] text-[#8b949e] leading-relaxed">{r.outcomeNote}</p>
                     )}
-
-                    <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#1f242e] pt-2 text-[11px] text-[#7d8590]">
-                      {r.hero ? (
-                        <span className="inline-flex items-center gap-1 min-w-0">
-                          <UserCheck className="h-3 w-3 shrink-0 text-[#58a6ff]" />
-                          <span className="truncate">
-                            {t(lang, 'acceptedBy')} {r.hero}
-                          </span>
-                        </span>
-                      ) : (
-                        <span />
-                      )}
-                      <span className="inline-flex items-center gap-1 shrink-0">
-                        <Clock className="h-3 w-3 text-[#6e7681]" />
-                        {relativeFromMs(eventMs)}
+                    {r.category && (
+                      <span className="inline-flex items-center gap-1 min-w-0">
+                        <Tag className="h-3 w-3 shrink-0 text-[#6e7681]" />
+                        <span className="truncate">{formatCategory(r.category)}</span>
                       </span>
-                    </div>
-                  </a>
-                );
-              })}
-            </div>
-          )}
+                    )}
+                  </div>
+
+                  {r.outcomeNote && (
+                    <p className="text-[11px] text-[#8b949e] leading-relaxed">{r.outcomeNote}</p>
+                  )}
+
+                  <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#1f242e] pt-2 text-[11px] text-[#7d8590]">
+                    {r.hero ? (
+                      <span className="inline-flex items-center gap-1 min-w-0">
+                        <UserCheck className="h-3 w-3 shrink-0 text-[#58a6ff]" />
+                        <span className="truncate">
+                          {t(lang, 'acceptedBy')} {r.hero}
+                        </span>
+                      </span>
+                    ) : (
+                      <span />
+                    )}
+                    <span className="inline-flex items-center gap-1 shrink-0">
+                      <Clock className="h-3 w-3 text-[#6e7681]" />
+                      {relativeFromMs(eventMs)}
+                    </span>
+                  </div>
+                </a>
+              );
+            })}
+          </div>
 
           <p className="text-[11px] text-[#7d8590]">
             {t(lang, 'poweredBy')}{' '}
